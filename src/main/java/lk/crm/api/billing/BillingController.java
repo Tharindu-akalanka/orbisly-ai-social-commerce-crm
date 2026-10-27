@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import lk.crm.api.tenant.TenantAccessService;
+import lk.crm.api.audit.AuditEventService;
 
 @RestController
 @RequestMapping("/api/v1/billing/invoices")
@@ -24,9 +25,11 @@ public class BillingController {
     private final BillingInvoiceRepository invoices;
     private final MockBillingService billing;
     private final TenantAccessService tenantAccess;
+    private final AuditEventService auditEvents;
 
-    public BillingController(BillingInvoiceRepository invoices, MockBillingService billing, TenantAccessService tenantAccess) {
-        this.invoices = invoices; this.billing = billing; this.tenantAccess = tenantAccess;
+    public BillingController(BillingInvoiceRepository invoices, MockBillingService billing, TenantAccessService tenantAccess,
+                             AuditEventService auditEvents) {
+        this.invoices = invoices; this.billing = billing; this.tenantAccess = tenantAccess; this.auditEvents = auditEvents;
     }
 
     @GetMapping
@@ -36,7 +39,12 @@ public class BillingController {
 
     @PostMapping("/{invoiceId}/simulate")
     public BillingInvoice simulate(@PathVariable UUID invoiceId, @Valid @RequestBody BillingSimulationRequest request) {
-        try { return billing.simulate(tenantAccess.currentTenantId(), invoiceId, request.status().toUpperCase()); }
+        try {
+            var result = billing.simulate(tenantAccess.currentTenantId(), invoiceId, request.status().toUpperCase(), request.providerEventId());
+            auditEvents.record(tenantAccess.currentTenantId(), "MOCK_BILLING_EVENT_APPLIED", "BILLING_INVOICE", invoiceId,
+                    "{\"status\":\"" + result.getStatus() + "\"}");
+            return result;
+        }
         catch (IllegalArgumentException e) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage()); }
         catch (IllegalStateException e) { throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage()); }
     }

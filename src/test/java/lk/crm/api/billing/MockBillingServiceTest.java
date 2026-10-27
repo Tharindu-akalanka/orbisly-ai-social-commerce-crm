@@ -16,6 +16,7 @@ class MockBillingServiceTest {
     @Test
     void createsAVisibleSimulatedRegistrationInvoice() {
         BillingInvoiceRepository repository = Mockito.mock(BillingInvoiceRepository.class);
+        BillingEventRepository events = Mockito.mock(BillingEventRepository.class);
         UUID tenantId = UUID.randomUUID();
         BillingInvoice invoice = new BillingInvoice(
                 tenantId,
@@ -26,7 +27,7 @@ class MockBillingServiceTest {
         );
         when(repository.save(any(BillingInvoice.class))).thenReturn(invoice);
 
-        MockBillingService service = new MockBillingService(false, repository);
+        MockBillingService service = new MockBillingService(false, repository, events);
 
         MockBillingService.RegistrationCharge charge = service.createRegistrationCharge(tenantId);
 
@@ -39,13 +40,33 @@ class MockBillingServiceTest {
     @Test
     void simulatesPaymentStateWithoutCallingAProvider() {
         BillingInvoiceRepository repository = Mockito.mock(BillingInvoiceRepository.class);
+        BillingEventRepository events = Mockito.mock(BillingEventRepository.class);
         UUID tenantId = UUID.randomUUID();
         BillingInvoice invoice = new BillingInvoice(tenantId, "REGISTRATION_FEE", new BigDecimal("2500.00"), "LKR", "MOCK");
         when(repository.findByIdAndTenantId(invoice.getId(), tenantId)).thenReturn(Optional.of(invoice));
         when(repository.save(invoice)).thenReturn(invoice);
+        when(events.findByTenantIdAndProviderEventId(tenantId, "manual-event-1")).thenReturn(Optional.empty());
 
-        BillingInvoice result = new MockBillingService(false, repository).simulate(tenantId, invoice.getId(), "SIMULATED_PAID");
+        BillingInvoice result = new MockBillingService(false, repository, events).simulate(tenantId, invoice.getId(), "SIMULATED_PAID", "manual-event-1");
 
         assertThat(result.getStatus()).isEqualTo("SIMULATED_PAID");
+    }
+
+    @Test
+    void replaysTheSameProviderEventWithoutApplyingItTwice() {
+        BillingInvoiceRepository repository = Mockito.mock(BillingInvoiceRepository.class);
+        BillingEventRepository events = Mockito.mock(BillingEventRepository.class);
+        UUID tenantId = UUID.randomUUID();
+        BillingInvoice invoice = new BillingInvoice(tenantId, "REGISTRATION_FEE", new BigDecimal("2500.00"), "LKR", "MOCK");
+        BillingEvent event = new BillingEvent(tenantId, invoice.getId(), "provider-event-1", "SIMULATED_PAID");
+        when(events.findByTenantIdAndProviderEventId(tenantId, "provider-event-1")).thenReturn(Optional.of(event));
+        when(repository.findByIdAndTenantId(invoice.getId(), tenantId)).thenReturn(Optional.of(invoice));
+
+        BillingInvoice result = new MockBillingService(false, repository, events)
+                .simulate(tenantId, invoice.getId(), "SIMULATED_PAID", "provider-event-1");
+
+        assertThat(result).isSameAs(invoice);
+        org.mockito.Mockito.verify(repository, Mockito.never()).save(any(BillingInvoice.class));
+        org.mockito.Mockito.verify(events, Mockito.never()).save(any(BillingEvent.class));
     }
 }

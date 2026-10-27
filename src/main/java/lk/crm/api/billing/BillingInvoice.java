@@ -79,5 +79,13 @@ public class BillingInvoice {
     }
 
     public String getPaymentMode() { return paymentMode; }
-    public void simulateStatus(String nextStatus) { this.status = nextStatus; }
+    public void simulateStatus(String nextStatus) {
+        if (!java.util.Set.of("SIMULATED_PAID", "SIMULATED_FAILED", "SIMULATED_REFUNDED").contains(nextStatus))
+            throw new IllegalArgumentException("Unsupported simulated payment status");
+        if ("SIMULATED_REFUNDED".equals(nextStatus) && !"SIMULATED_PAID".equals(status))
+            throw new IllegalStateException("Only a simulated paid invoice can be refunded");
+        if ("SIMULATED_REFUNDED".equals(status) && !status.equals(nextStatus))
+            throw new IllegalStateException("Simulated invoice status is terminal");
+        this.status = nextStatus;
+    }
 }

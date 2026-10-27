@@ -59,7 +59,7 @@ Implemented:
 - Generic products, SKU, price, currency, availability, custom attributes, variants, and private media metadata.
 - Private local media storage with MIME/size limits, SHA-256, authenticated download, and `PENDING_SCAN` status.
 - Draft orders with server totals, product/SKU snapshots, payment-review state machine, audit events, and transactional outbox events with claim/retry/dead-letter lifecycle.
-- Mock invoice listing and deterministic simulated paid/failed/refunded states; no live payment calls.
+- Mock invoice listing and deterministic simulated paid/failed/refunded states with idempotent callback inbox; no live payment calls.
 - Versioned generic business profile, rollback, structured facts, multilingual mock AI preview, mock usage records, and tenant-level AI limit/kill-switch controls.
 - Provider-neutral channel connection records and secret-manager references; no live WhatsApp/Messenger connection.
 - Authenticated test webhook inbox, duplicate-event protection, and HMAC-SHA256 verifier for future provider ingress.

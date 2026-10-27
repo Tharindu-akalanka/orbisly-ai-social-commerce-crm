@@ -3,6 +3,7 @@ package lk.crm.api.billing;
 import java.math.BigDecimal;
 import java.util.UUID;
 import java.util.Set;
+import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -12,13 +13,16 @@ public class MockBillingService {
 
     private final boolean liveEnabled;
     private final BillingInvoiceRepository invoiceRepository;
+    private final BillingEventRepository eventRepository;
 
     public MockBillingService(
             @Value("${crm.payment.live-enabled:false}") boolean liveEnabled,
-            BillingInvoiceRepository invoiceRepository
+            BillingInvoiceRepository invoiceRepository,
+            BillingEventRepository eventRepository
     ) {
         this.liveEnabled = liveEnabled;
         this.invoiceRepository = invoiceRepository;
+        this.eventRepository = eventRepository;
     }
 
     public RegistrationCharge createRegistrationCharge(UUID tenantId) {
@@ -42,16 +46,31 @@ public class MockBillingService {
         );
     }
 
-    public BillingInvoice simulate(UUID tenantId, UUID invoiceId, String nextStatus) {
+    @Transactional
+    public BillingInvoice simulate(UUID tenantId, UUID invoiceId, String nextStatus, String providerEventId) {
         if (liveEnabled) throw new IllegalStateException("Live payment gateway is disabled for this build phase");
         if (!Set.of("SIMULATED_PAID", "SIMULATED_FAILED", "SIMULATED_REFUNDED").contains(nextStatus)) {
             throw new IllegalArgumentException("Unsupported simulated payment status");
+        }
+        String eventId = providerEventId == null || providerEventId.isBlank()
+                ? "manual-" + UUID.randomUUID() : providerEventId.trim();
+        var existingEvent = eventRepository.findByTenantIdAndProviderEventId(tenantId, eventId);
+        if (existingEvent.isPresent()) {
+            if (!existingEvent.get().getInvoiceId().equals(invoiceId) || !existingEvent.get().getStatus().equals(nextStatus))
+                throw new IllegalStateException("Billing event id was already used for a different result");
+            return invoiceRepository.findByIdAndTenantId(invoiceId, tenantId).orElseThrow(() -> new IllegalArgumentException("Invoice not found"));
         }
         BillingInvoice invoice = invoiceRepository.findByIdAndTenantId(invoiceId, tenantId)
                 .orElseThrow(() -> new IllegalArgumentException("Invoice not found"));
         if (!"MOCK".equals(invoice.getPaymentMode())) throw new IllegalStateException("Only mock invoices can be simulated");
         invoice.simulateStatus(nextStatus);
-        return invoiceRepository.save(invoice);
+        BillingInvoice saved = invoiceRepository.save(invoice);
+        eventRepository.save(new BillingEvent(tenantId, invoiceId, eventId, nextStatus));
+        return saved;
+    }
+
+    public BillingInvoice simulate(UUID tenantId, UUID invoiceId, String nextStatus) {
+        return simulate(tenantId, invoiceId, nextStatus, null);
     }
 
     public record RegistrationCharge(
