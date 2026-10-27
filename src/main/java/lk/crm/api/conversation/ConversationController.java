@@ -50,6 +50,18 @@ public class ConversationController {
         return conversations.findAllByTenantId(tenantAccess.currentTenantId(), PageRequest.of(page, Math.max(1, Math.min(size, 100))));
     }
 
+    @GetMapping("/search")
+    public List<Conversation> search(@RequestParam(defaultValue = "") String query,
+                                     @RequestParam(defaultValue = "") String status,
+                                     @RequestParam(defaultValue = "") String channel,
+                                     @RequestParam(defaultValue = "100") int limit) {
+        return conversations.search(tenantAccess.currentTenantId(),
+                query == null ? "" : query.trim().substring(0, Math.min(query.trim().length(), 160)),
+                status == null ? "" : status.trim().toUpperCase(java.util.Locale.ROOT),
+                channel == null ? "" : channel.trim().toUpperCase(java.util.Locale.ROOT),
+                Math.max(1, Math.min(limit, 100)));
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Conversation create(@Valid @RequestBody ConversationRequest request) {

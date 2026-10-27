@@ -161,6 +161,8 @@ The same update supports generic communication preferences, for example `{ "comm
 
 Conversations support tenant-configurable labels and basic status with `PATCH /api/v1/conversations/CONVERSATION_ID`, for example `{ "labels": ["priority", "needs_review"], "status": "SNOOZED" }`. Allowed statuses are `OPEN`, `CLOSED`, and `SNOOZED`. Internal operator notes use `GET/POST /api/v1/conversations/CONVERSATION_ID/notes`; notes are tenant-scoped and creation is audited. These are generic CRM annotations, not a fixed denim or other industry workflow.
 
+Conversation search uses `GET /api/v1/conversations/search?query=priority&status=OPEN&channel=WHATSAPP&limit=50`. It is tenant-scoped and searches channel, status, label JSON, and message body with a maximum of 100 results.
+
 Privacy request tracking is available to owners/admins at `GET/POST /api/v1/privacy/data-rights` and `PATCH /api/v1/privacy/data-rights/REQUEST_ID`. Request types are `EXPORT`, `CORRECTION`, and `DELETION`; every create request requires an idempotency key. Legal hold blocks completion, and deletion execution remains intentionally disabled until retention/legal requirements and an approved executor are defined.
 
 Actuator metrics include bounded `crm.http.errors`, `crm.outbox.*`, `crm.ai.blocked`, and `crm.billing.events` counters. They deliberately do not use tenant IDs or message content as metric labels; production dashboards and alert ownership remain deployment work.
