@@ -539,7 +539,7 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 |---|---|---:|---|---|
 | F-001 | Implement cart/order state machine and server-side total calculation | P1 | D-001, E-001 | In progress — draft orders, immutable price/name snapshots, currency checks, overflow-safe totals, and payment-review transition implemented |
 | F-002 | Implement transactional outbox and order domain events | P0 | B-002, F-001 | In progress — order creation writes a durable pending outbox event in the same transaction; claim, processing, retry backoff, and dead-letter state transitions implemented |
-| F-003 | Implement payment references, verified callbacks, review queue, approval/rejection, and refund workflow | P1 | F-001, B-005 | In progress — mock payment-review approve/reject/refund state machine implemented; provider references/callbacks pending |
+| F-003 | Implement payment references, verified callbacks, review queue, approval/rejection, and refund workflow | P1 | F-001, B-005 | In progress — mock payment-review approve/reject/refund state machine, non-sensitive payment references/evidence notes, and audit/outbox events implemented; provider references/callbacks pending |
 | F-004 | Implement payment/order reconciliation and mismatch handling | P1 | F-003 | Ready |
 | F-005 | Add duplicate-submit, retry, and state-transition tests | P0 | F-001, F-003 | In progress — order state-transition and duplicate submission tests added; full integration retry coverage pending |
 

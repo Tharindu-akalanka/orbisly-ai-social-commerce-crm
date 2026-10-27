@@ -5,10 +5,11 @@ import java.util.List;
 import java.util.UUID;
 
 public record OrderResponse(UUID id, UUID customerId, String currency, long subtotalMinor, long totalMinor,
-                            String status, String paymentStatus, Instant createdAt, List<Item> items) {
+                            String status, String paymentStatus, String paymentReference, String paymentEvidenceNote,
+                            Instant createdAt, List<Item> items) {
     static OrderResponse from(Order order, List<OrderItem> items) {
         return new OrderResponse(order.getId(), order.getCustomerId(), order.getCurrency(), order.getSubtotalMinor(),
-                order.getTotalMinor(), order.getStatus(), order.getPaymentStatus(), order.getCreatedAt(),
+                order.getTotalMinor(), order.getStatus(), order.getPaymentStatus(), order.getPaymentReference(), order.getPaymentEvidenceNote(), order.getCreatedAt(),
                 items.stream().map(item -> new Item(item.getProductId(), item.getVariantId(), item.getProductName(), item.getVariantName(), item.getSku(), item.getUnitPriceMinor(),
                         item.getQuantity(), item.getLineTotalMinor())).toList());
     }

@@ -39,6 +39,6 @@ public class OrderController {
     @PreAuthorize("hasAnyRole('TENANT_OWNER','ADMIN')")
     public OrderResponse paymentAction(@PathVariable UUID orderId, @PathVariable String action,
                                        @Valid @RequestBody OrderPaymentActionRequest request) {
-        return orderService.reviewPayment(orderId, action.toUpperCase(), request.reason());
+        return orderService.reviewPayment(orderId, action.toUpperCase(), request.reason(), request.paymentReference(), request.paymentEvidenceNote());
     }
 }

@@ -33,4 +33,14 @@ class OrderTest {
         assertThat(order.getPaymentStatus()).isEqualTo("REFUNDED");
         assertThatThrownBy(order::approvePayment).isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    void paymentEvidenceStoresReferenceButRejectsRawCardNumber() {
+        Order order = new Order(UUID.randomUUID(), UUID.randomUUID(), "LKR", 2500);
+        order.recordPaymentEvidence("mock-event-123", "Receipt reviewed by owner");
+        assertThat(order.getPaymentReference()).isEqualTo("mock-event-123");
+        assertThat(order.getPaymentEvidenceNote()).isEqualTo("Receipt reviewed by owner");
+        assertThatThrownBy(() -> order.recordPaymentEvidence("4111 1111 1111 1111", null))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
 }

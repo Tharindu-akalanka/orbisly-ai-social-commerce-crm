@@ -116,11 +116,12 @@ public class OrderService {
     }
 
     @Transactional
-    public OrderResponse reviewPayment(UUID orderId, String action, String reason) {
+    public OrderResponse reviewPayment(UUID orderId, String action, String reason, String paymentReference, String paymentEvidenceNote) {
         UUID tenantId = tenantAccess.currentTenantId();
         Order order = orders.findByIdAndTenantId(orderId, tenantId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
         try {
+            if (paymentReference != null || paymentEvidenceNote != null) order.recordPaymentEvidence(paymentReference, paymentEvidenceNote);
             switch (action) {
                 case "APPROVE" -> { order.approvePayment(); inventory.consume(tenantId, items.findAllByOrderId(orderId)); auditEvents.record(tenantId, "PAYMENT_APPROVED", "ORDER", orderId, metadata(reason)); }
                 case "REJECT" -> { order.rejectPayment(); inventory.release(tenantId, items.findAllByOrderId(orderId)); auditEvents.record(tenantId, "PAYMENT_REJECTED", "ORDER", orderId, metadata(reason)); }

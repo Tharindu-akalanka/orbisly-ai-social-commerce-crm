@@ -21,6 +21,8 @@ public class Order {
     @Column(name = "payment_status", nullable = false, length = 32) private String paymentStatus;
     @Column(name = "created_at", nullable = false) private Instant createdAt;
     @Column(name = "updated_at", nullable = false) private Instant updatedAt;
+    @Column(name = "payment_reference", length = 255) private String paymentReference;
+    @Column(name = "payment_evidence_note", length = 500) private String paymentEvidenceNote;
 
     protected Order() { }
     public Order(UUID tenantId, UUID customerId, String currency, long subtotalMinor) {
@@ -45,6 +47,13 @@ public class Order {
         if (!"CONFIRMED".equals(status) || !"PAID".equals(paymentStatus)) throw new IllegalStateException("Only paid orders can be refunded");
         this.paymentStatus = "REFUND_PENDING"; this.updatedAt = Instant.now();
     }
+    public void recordPaymentEvidence(String reference, String note) {
+        if (reference != null && reference.replaceAll("[^0-9]", "").length() >= 13)
+            throw new IllegalArgumentException("Raw card data cannot be stored as a payment reference");
+        this.paymentReference = reference == null || reference.isBlank() ? null : reference.trim();
+        this.paymentEvidenceNote = note == null || note.isBlank() ? null : note.trim();
+        this.updatedAt = Instant.now();
+    }
     public void approveRefund() {
         if (!"CONFIRMED".equals(status) || !"REFUND_PENDING".equals(paymentStatus)) throw new IllegalStateException("Order is not awaiting refund review");
         this.status = "REFUNDED"; this.paymentStatus = "REFUNDED"; this.updatedAt = Instant.now();
@@ -59,4 +68,6 @@ public class Order {
     public String getPaymentStatus() { return paymentStatus; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public String getPaymentReference() { return paymentReference; }
+    public String getPaymentEvidenceNote() { return paymentEvidenceNote; }
 }
