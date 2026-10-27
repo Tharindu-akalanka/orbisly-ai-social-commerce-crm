@@ -538,7 +538,7 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 | Task | Description | Priority | Depends on | Status |
 |---|---|---:|---|---|
 | F-001 | Implement cart/order state machine and server-side total calculation | P1 | D-001, E-001 | In progress — draft orders, immutable price/name snapshots, currency checks, overflow-safe totals, and payment-review transition implemented |
-| F-002 | Implement transactional outbox and order domain events | P0 | B-002, F-001 | In progress — order creation writes a durable pending outbox event in the same transaction |
+| F-002 | Implement transactional outbox and order domain events | P0 | B-002, F-001 | In progress — order creation writes a durable pending outbox event in the same transaction; claim, processing, retry backoff, and dead-letter state transitions implemented |
 | F-003 | Implement payment references, verified callbacks, review queue, approval/rejection, and refund workflow | P1 | F-001, B-005 | In progress — mock payment-review approve/reject/refund state machine implemented; provider references/callbacks pending |
 | F-004 | Implement payment/order reconciliation and mismatch handling | P1 | F-003 | Ready |
 | F-005 | Add duplicate-submit, retry, and state-transition tests | P0 | F-001, F-003 | In progress — order state-transition and duplicate submission tests added; full integration retry coverage pending |
@@ -559,7 +559,7 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 | Task | Description | Priority | Depends on | Status |
 |---|---|---:|---|---|
 | H-001 | Choose broker/queue technology and define priority, retry, visibility, and DLQ policies | P0 | A-002 | Ready |
-| H-002 | Implement outbox publisher and consumer inbox/idempotency pattern | P0 | F-002, H-001 | In progress — durable outbox persistence and pending-event query implemented; broker publisher/inbox pending |
+| H-002 | Implement outbox publisher and consumer inbox/idempotency pattern | P0 | F-002, H-001 | In progress — durable outbox claim/processing/retry/dead-letter lifecycle implemented; broker publisher and consumer inbox/idempotency adapter pending |
 | H-003 | Implement back-pressure, tenant fairness, bulkheads, and queue dashboards | P1 | H-002 | Ready |
 | H-004 | Implement scheduled provider/order/payment/subscription reconciliation framework | P1 | H-002 | Ready |
 

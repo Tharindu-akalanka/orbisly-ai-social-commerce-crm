@@ -26,6 +26,8 @@ public class OutboxEvent {
     @Column(name = "available_at", nullable = false) private Instant availableAt;
     @Column(name = "created_at", nullable = false) private Instant createdAt;
     @Column(name = "published_at") private Instant publishedAt;
+    @Column(name = "last_error") private String lastError;
+    @Column(name = "locked_at") private Instant lockedAt;
 
     protected OutboxEvent() { }
     public OutboxEvent(UUID tenantId, String eventType, String aggregateType, UUID aggregateId, String payload) {
@@ -44,4 +46,27 @@ public class OutboxEvent {
     public Instant getAvailableAt() { return availableAt; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getPublishedAt() { return publishedAt; }
+    public String getLastError() { return lastError; }
+    public Instant getLockedAt() { return lockedAt; }
+
+    public void claim() {
+        if (!"PENDING".equals(status) && !"RETRY".equals(status)) throw new IllegalStateException("Outbox event is not ready");
+        status = "PROCESSING"; lockedAt = Instant.now();
+    }
+
+    public void markPublished() {
+        if (!"PROCESSING".equals(status)) throw new IllegalStateException("Outbox event is not processing");
+        status = "PUBLISHED"; publishedAt = Instant.now(); lockedAt = null; lastError = null;
+    }
+
+    public void markFailure(String error, int maxAttempts) {
+        if (!"PROCESSING".equals(status)) throw new IllegalStateException("Outbox event is not processing");
+        attempts++;
+        lastError = error == null || error.isBlank() ? "delivery failed" : error.substring(0, Math.min(1000, error.length()));
+        lockedAt = null;
+        if (attempts >= maxAttempts) { status = "DEAD_LETTER"; return; }
+        long delaySeconds = Math.min(3600L, 1L << Math.min(12, attempts - 1));
+        availableAt = Instant.now().plusSeconds(delaySeconds);
+        status = "RETRY";
+    }
 }
