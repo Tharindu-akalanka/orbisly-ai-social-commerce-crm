@@ -161,6 +161,8 @@ The same update supports generic communication preferences, for example `{ "comm
 
 Conversations support tenant-configurable labels and basic status with `PATCH /api/v1/conversations/CONVERSATION_ID`, for example `{ "labels": ["priority", "needs_review"], "status": "SNOOZED" }`. Allowed statuses are `OPEN`, `CLOSED`, and `SNOOZED`. Internal operator notes use `GET/POST /api/v1/conversations/CONVERSATION_ID/notes`; notes are tenant-scoped and creation is audited. These are generic CRM annotations, not a fixed denim or other industry workflow.
 
+Outbound message delivery state starts at `QUEUED` and can move through `SENT` to `DELIVERED`, or to `FAILED`/`UNKNOWN`. Operators or a future provider worker can update it with `PATCH /api/v1/conversations/CONVERSATION_ID/messages/MESSAGE_ID/delivery-status` and `{ "status": "SENT" }`; terminal states cannot be silently moved backwards.
+
 ```text
 curl -X POST http://localhost:8080/api/v1/ai/preview ^
   -H "Authorization: Bearer YOUR_TOKEN" ^

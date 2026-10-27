@@ -35,7 +35,7 @@ public class ConversationMessage {
         this.id = UUID.randomUUID(); this.tenantId = tenantId; this.conversationId = conversationId;
         this.channel = channel; this.direction = direction; this.messageType = messageType; this.body = body;
         this.attachmentMetadata = attachmentMetadata == null || attachmentMetadata.isBlank() ? "[]" : attachmentMetadata;
-        this.externalMessageId = externalMessageId; this.deliveryStatus = "RECEIVED"; this.createdAt = Instant.now();
+        this.externalMessageId = externalMessageId; this.deliveryStatus = "OUTBOUND".equals(direction) ? "QUEUED" : "RECEIVED"; this.createdAt = Instant.now();
     }
     public UUID getId() { return id; }
     public UUID getTenantId() { return tenantId; }
@@ -48,4 +48,23 @@ public class ConversationMessage {
     public String getExternalMessageId() { return externalMessageId; }
     public String getDeliveryStatus() { return deliveryStatus; }
     public Instant getCreatedAt() { return createdAt; }
+
+    public void updateDeliveryStatus(String nextStatus) {
+        if (!java.util.Set.of("QUEUED", "SENT", "DELIVERED", "FAILED", "UNKNOWN").contains(nextStatus))
+            throw new IllegalArgumentException("Unsupported delivery status");
+        if (!"OUTBOUND".equals(direction)) throw new IllegalStateException("Inbound messages do not have outbound delivery status");
+        if ("DELIVERED".equals(deliveryStatus) || "FAILED".equals(deliveryStatus)) {
+            if (!deliveryStatus.equals(nextStatus)) throw new IllegalStateException("Delivery status is terminal");
+            return;
+        }
+        int currentRank = deliveryRank(deliveryStatus);
+        int nextRank = deliveryRank(nextStatus);
+        if (nextRank < currentRank && !"UNKNOWN".equals(nextStatus))
+            throw new IllegalStateException("Delivery status cannot move backwards");
+        deliveryStatus = nextStatus;
+    }
+
+    private static int deliveryRank(String status) {
+        return switch (status) { case "QUEUED" -> 1; case "SENT" -> 2; case "UNKNOWN" -> 2; case "DELIVERED", "FAILED" -> 3; default -> 0; };
+    }
 }

@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -23,5 +25,12 @@ public class MessageController {
     @PostMapping @ResponseStatus(HttpStatus.CREATED)
     public MessageResponse create(@PathVariable UUID conversationId, @Valid @RequestBody MessageRequest request) {
         return messageService.create(conversationId, request);
+    }
+
+    @PatchMapping("/{messageId}/delivery-status")
+    @PreAuthorize("hasAnyRole('TENANT_OWNER','ADMIN','SALES_AGENT','SUPPORT_AGENT')")
+    public MessageResponse updateDeliveryStatus(@PathVariable UUID messageId,
+                                                 @Valid @RequestBody MessageDeliveryUpdateRequest request) {
+        return messageService.updateDeliveryStatus(messageId, request);
     }
 }

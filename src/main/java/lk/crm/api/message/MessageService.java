@@ -53,6 +53,22 @@ public class MessageService {
                 .stream().map(MessageResponse::from).toList();
     }
 
+    @Transactional
+    public MessageResponse updateDeliveryStatus(UUID messageId, MessageDeliveryUpdateRequest request) {
+        UUID tenantId = tenantAccess.currentTenantId();
+        ConversationMessage message = messages.findByIdAndTenantId(messageId, tenantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Message not found"));
+        String previous = message.getDeliveryStatus();
+        try { message.updateDeliveryStatus(request.status().toUpperCase(java.util.Locale.ROOT)); }
+        catch (IllegalArgumentException | IllegalStateException exception) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, exception.getMessage());
+        }
+        ConversationMessage saved = messages.save(message);
+        auditEvents.record(tenantId, "MESSAGE_DELIVERY_STATUS_UPDATED", "CONVERSATION_MESSAGE", messageId,
+                "{\"oldStatus\":\"" + previous + "\",\"newStatus\":\"" + saved.getDeliveryStatus() + "\"}");
+        return MessageResponse.from(saved);
+    }
+
     private static void validate(MessageRequest request) {
         if (!"INBOUND".equals(request.direction()) && !"OUTBOUND".equals(request.direction())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Direction must be INBOUND or OUTBOUND");
