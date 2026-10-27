@@ -50,7 +50,8 @@ public class OutboxEvent {
     public Instant getLockedAt() { return lockedAt; }
 
     public void claim() {
-        if (!"PENDING".equals(status) && !"RETRY".equals(status)) throw new IllegalStateException("Outbox event is not ready");
+        if (!"PENDING".equals(status) && !"RETRY".equals(status) && !"PROCESSING".equals(status))
+            throw new IllegalStateException("Outbox event is not ready");
         status = "PROCESSING"; lockedAt = Instant.now();
     }
 

@@ -50,7 +50,7 @@ curl -X POST http://localhost:8080/api/v1/orders/ORDER_ID/submit-payment-review 
 
 This does not charge a card and does not call OnePay.
 
-Order creation also writes an `ORDER_CREATED` event to the transactional outbox in the same database transaction. Events now support `PENDING` -> `PROCESSING` -> `PUBLISHED`, with bounded exponential retry backoff and `DEAD_LETTER` after the configured attempt limit. `OutboxEventService.claimBatch(...)`, `dispatchBatch(...)`, `markPublished(...)`, and `markFailed(...)` provide the worker integration boundary; a real broker/provider publisher and consumer inbox are intentionally still pending, so no live external delivery occurs locally.
+Order creation also writes an `ORDER_CREATED` event to the transactional outbox in the same database transaction. Events now support `PENDING` -> `PROCESSING` -> `PUBLISHED`, with bounded exponential retry backoff, stale-worker lease recovery, and `DEAD_LETTER` after the configured attempt limit. `OutboxEventService.claimBatch(...)`, `dispatchBatch(...)`, `markPublished(...)`, and `markFailed(...)` provide the worker integration boundary; a real broker/provider publisher and consumer inbox are intentionally still pending, so no live external delivery occurs locally.
 
 Sensitive order and message changes also create immutable tenant-scoped records in `audit_events`, including the actor ID when the request is authenticated. Audit records are not used as a replacement for application state or payment records.
 

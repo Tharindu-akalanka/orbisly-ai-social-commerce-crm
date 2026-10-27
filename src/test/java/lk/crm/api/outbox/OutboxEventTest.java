@@ -34,4 +34,13 @@ class OutboxEventTest {
         assertThat(event.getStatus()).isEqualTo("PUBLISHED");
         assertThat(event.getPublishedAt()).isNotNull();
     }
+
+    @Test
+    void allowsAStaleProcessingLeaseToBeReclaimed() {
+        OutboxEvent event = new OutboxEvent(UUID.randomUUID(), "TEST", "ORDER", UUID.randomUUID(), "{}");
+        event.claim();
+        event.claim();
+        assertThat(event.getStatus()).isEqualTo("PROCESSING");
+        assertThat(event.getLockedAt()).isNotNull();
+    }
 }
