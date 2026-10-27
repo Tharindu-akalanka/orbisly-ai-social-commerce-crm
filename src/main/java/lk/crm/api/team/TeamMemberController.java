@@ -24,6 +24,7 @@ import lk.crm.api.tenant.AppUser;
 import lk.crm.api.tenant.AppUserRepository;
 import lk.crm.api.tenant.TenantAccessService;
 import lk.crm.api.security.AuthService;
+import lk.crm.api.audit.AuditEventService;
 
 @RestController
 @RequestMapping("/api/v1/team-members")
@@ -34,10 +35,12 @@ public class TeamMemberController {
     private final AppUserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final AuthService authService;
+    private final AuditEventService auditEvents;
 
     public TeamMemberController(TenantAccessService tenantAccess, AppUserRepository users, PasswordEncoder passwordEncoder,
-                                AuthService authService) {
-        this.tenantAccess = tenantAccess; this.users = users; this.passwordEncoder = passwordEncoder; this.authService = authService;
+                                AuthService authService, AuditEventService auditEvents) {
+        this.tenantAccess = tenantAccess; this.users = users; this.passwordEncoder = passwordEncoder;
+        this.authService = authService; this.auditEvents = auditEvents;
     }
 
     @GetMapping
@@ -55,6 +58,8 @@ public class TeamMemberController {
         UUID tenantId = tenantAccess.currentTenantId();
         AppUser user = users.save(new AppUser(tenantId, request.fullName(), request.email(),
                 passwordEncoder.encode(request.password()), role, "ACTIVE"));
+        auditEvents.record(tenantId, "TEAM_MEMBER_CREATED", "APP_USER", user.getId(),
+                "{\"role\":\"" + role + "\"}");
         return TeamMemberResponse.from(user);
     }
 
@@ -67,6 +72,8 @@ public class TeamMemberController {
         AppUser user = users.findById(userId).filter(candidate -> candidate.getTenantId().equals(tenantId))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Team member not found"));
         if (request.role() == null && request.status() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one field is required");
+        String oldRole = user.getRole();
+        String oldStatus = user.getStatus();
         if (request.role() != null) {
             String role = request.role().toUpperCase(Locale.ROOT);
             if (!ALLOWED_ROLES.contains(role)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported team role");
@@ -79,6 +86,10 @@ public class TeamMemberController {
             user.updateStatus(status);
             if (!"ACTIVE".equals(status)) authService.revokeAll(user.getId());
         }
-        return TeamMemberResponse.from(users.save(user));
+        AppUser saved = users.save(user);
+        auditEvents.record(tenantId, "TEAM_MEMBER_UPDATED", "APP_USER", user.getId(),
+                "{\"oldRole\":\"" + oldRole + "\",\"newRole\":\"" + saved.getRole()
+                        + "\",\"oldStatus\":\"" + oldStatus + "\",\"newStatus\":\"" + saved.getStatus() + "\"}");
+        return TeamMemberResponse.from(saved);
     }
 }
