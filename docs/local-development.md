@@ -131,7 +131,7 @@ Payment-review order transitions are also mock/manual only. Use `POST /api/v1/or
 
 ## Test the configurable AI preview
 
-The preview is deliberately mock-only. It detects Sinhala, Tamil, or English, reads the current tenant's generic business profile, and returns a suggestion that must be reviewed before sending. It does not call an external AI provider or create a charge; it records a tenant-scoped `ESTIMATED` usage event with zero mock cost for audit and future billing calculations.
+The preview is deliberately mock-only. It detects Sinhala, Tamil, or English, reads the current tenant's generic business profile, and returns a suggestion that must be reviewed before sending. It does not call an external AI provider or create a charge; it records a tenant-scoped `ESTIMATED` usage event with zero mock cost for audit and future billing calculations. Owner/admin users can inspect or update `GET/PUT /api/v1/ai/control` with `enabled`, `killSwitch`, and a monthly `monthlyUnitLimit` (zero means unlimited). The limit is enforced against recorded input/output units before a preview is created.
 
 Add a generic business fact with `POST /api/v1/business-knowledge/facts` using `{ "category": "FAQ", "factKey": "returns", "factValue": "...", "language": "en" }`. Facts can be listed with `GET` or archived with `POST /api/v1/business-knowledge/facts/FACT_ID/archive`. The mock preview reports how many active tenant facts were available as source context.
 

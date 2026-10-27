@@ -17,14 +17,16 @@ public class MockAiAssistantService {
     private final BusinessProfileVersionRepository versionRepository;
     private final AiUsageEventRepository usageEvents;
     private final BusinessKnowledgeFactRepository knowledgeFacts;
+    private final AiTenantControlService aiControls;
 
     public MockAiAssistantService(TenantAccessService tenantAccessService,
                                   BusinessProfileRepository businessProfileRepository,
                                   BusinessProfileVersionRepository versionRepository,
                                   AiUsageEventRepository usageEvents,
-                                  BusinessKnowledgeFactRepository knowledgeFacts) {
+                                  BusinessKnowledgeFactRepository knowledgeFacts,
+                                  AiTenantControlService aiControls) {
         this.tenantAccessService = tenantAccessService; this.businessProfileRepository = businessProfileRepository;
-        this.versionRepository = versionRepository; this.usageEvents = usageEvents; this.knowledgeFacts = knowledgeFacts;
+        this.versionRepository = versionRepository; this.usageEvents = usageEvents; this.knowledgeFacts = knowledgeFacts; this.aiControls = aiControls;
     }
 
     public AiPreviewResponse preview(AiPreviewRequest request) {
@@ -35,6 +37,7 @@ public class MockAiAssistantService {
                 ? "your business" : profile.getBusinessName();
         String reply = genericReply(language, businessName);
         long inputUnits = Math.max(1, request.message().length());
+        aiControls.enforce(tenantId, inputUnits + reply.length());
         String knowledgeVersion = versionRepository.findTopByTenantIdOrderByVersionNumberDesc(tenantId)
                 .map(version -> "v" + version.getVersionNumber()).orElse("none");
         int sourceFactCount = knowledgeFacts.findAllByTenantIdAndStatusOrderByUpdatedAtDesc(tenantId, "ACTIVE").size();

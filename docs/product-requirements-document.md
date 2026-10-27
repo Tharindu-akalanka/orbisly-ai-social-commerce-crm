@@ -588,7 +588,7 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 | J-005 | Implement subscription event inbox, entitlements, reconciliation, and billing admin | P1 | J-004, H-004 | Ready |
 | J-006 | Implement provider-hosted card setup and store only payment-method references | P1 | J-004, B-005 | Deferred — use mock payment method in testing |
 | J-007 | Implement monthly base-plan invoice and first-charge idempotency | P1 | J-006 | Ready — simulated payment only |
-| J-008 | Implement AI usage metering, estimated spend, configurable limits, alerts, and kill switch | P1 | J-004, H-002 | In progress — mock preview usage metering and tenant usage listing implemented; limits/alerts/kill switch pending |
+| J-008 | Implement AI usage metering, estimated spend, configurable limits, alerts, and kill switch | P1 | J-004, H-002 | In progress — mock preview usage metering, tenant usage listing, admin-configurable monthly unit limits, and kill switch enforcement implemented; spend alerts and provider-cost finalization pending |
 | J-009 | Implement month-end usage finalization and immutable usage invoice line items | P1 | J-008 | Ready |
 | J-010 | Implement next-cycle invoice containing next base-plan charge plus previous-period AI usage | P1 | J-007, J-009 | Ready |
 | J-011 | Implement payment retries, grace period, dunning, failed-payment UX, credits, refunds, and dispute status | P1 | J-005, J-010 | Ready — simulated payment only |
