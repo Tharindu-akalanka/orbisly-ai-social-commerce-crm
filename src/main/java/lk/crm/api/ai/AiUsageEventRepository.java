@@ -19,4 +19,10 @@ public interface AiUsageEventRepository extends JpaRepository<AiUsageEvent, UUID
 
     @Query("select coalesce(sum(e.outputUnits), 0) from AiUsageEvent e where e.tenantId = :tenantId and e.createdAt >= :since")
     long sumOutputUnitsSince(@Param("tenantId") UUID tenantId, @Param("since") Instant since);
+
+    @Query("select coalesce(sum(e.inputUnits), 0) from AiUsageEvent e where e.tenantId = :tenantId and e.createdAt >= :start and e.createdAt < :end")
+    long sumInputUnitsBetween(@Param("tenantId") UUID tenantId, @Param("start") Instant start, @Param("end") Instant end);
+
+    @Query("select coalesce(sum(e.outputUnits), 0) from AiUsageEvent e where e.tenantId = :tenantId and e.createdAt >= :start and e.createdAt < :end")
+    long sumOutputUnitsBetween(@Param("tenantId") UUID tenantId, @Param("start") Instant start, @Param("end") Instant end);
 }

@@ -7,8 +7,12 @@ import java.time.YearMonth;
 import java.util.UUID;
 
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.server.ResponseStatusException;
 
 import lk.crm.api.tenant.TenantAccessService;
 
@@ -17,9 +21,10 @@ import lk.crm.api.tenant.TenantAccessService;
 public class AiUsageController {
     private final AiUsageEventRepository usageEvents;
     private final TenantAccessService tenantAccess;
+    private final AiUsageFinalizationService finalizationService;
 
-    public AiUsageController(AiUsageEventRepository usageEvents, TenantAccessService tenantAccess) {
-        this.usageEvents = usageEvents; this.tenantAccess = tenantAccess;
+    public AiUsageController(AiUsageEventRepository usageEvents, TenantAccessService tenantAccess, AiUsageFinalizationService finalizationService) {
+        this.usageEvents = usageEvents; this.tenantAccess = tenantAccess; this.finalizationService = finalizationService;
     }
 
     @GetMapping
@@ -35,5 +40,12 @@ public class AiUsageController {
         long output = usageEvents.sumOutputUnitsSince(tenantId, start);
         return new AiUsageSummaryResponse(YearMonth.now(ZoneOffset.UTC).toString(), input, output,
                 input + output, 0, "LKR", "mock");
+    }
+
+    @PostMapping("/finalize/{period}")
+    @PreAuthorize("hasAnyRole('TENANT_OWNER','ADMIN')")
+    public AiUsageFinalization finalizePeriod(@PathVariable String period) {
+        try { return finalizationService.finalizePeriod(tenantAccess.currentTenantId(), YearMonth.parse(period)); }
+        catch (java.time.DateTimeException exception) { throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "Period must use YYYY-MM format"); }
     }
 }
