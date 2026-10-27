@@ -625,7 +625,7 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 | L-003 | Create disaster recovery environment/runbook and measure RPO/RTO | P0 | L-002 | Ready |
 | L-004 | Add load, soak, failover, queue-backlog, provider-outage, and noisy-tenant tests | P1 | B-006, H-003 | Ready |
 | L-005 | Conduct independent security review and penetration test | P1 | C-004, G-006 | Blocked until core features complete |
-| L-006 | Implement data export/deletion/retention/legal-hold workflows | P1 | A-003, C-005 | Ready |
+| L-006 | Implement data export/deletion/retention/legal-hold workflows | P1 | A-003, C-005 | In progress — tenant-scoped idempotent export/correction/deletion request tracking, status lifecycle, legal-hold blocking, and audit evidence implemented; actual export executor and retention jobs pending |
 | L-007 | Run production game day and approve launch checklist | P0 | L-001 through L-006 | Blocked until gates complete |
 
 ## 13. Requirement status summary
