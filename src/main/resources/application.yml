@@ -1,0 +1,37 @@
+spring:
+  application:
+    name: crm-api
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/crm}
+    username: ${DB_USERNAME:crm}
+    password: ${DB_PASSWORD:crm}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+  servlet:
+    multipart:
+      max-file-size: ${MEDIA_MAX_FILE_SIZE:25MB}
+      max-request-size: ${MEDIA_MAX_REQUEST_SIZE:26MB}
+
+server:
+  port: ${PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+crm:
+  media:
+    root: ${MEDIA_ROOT:var/media}
+  payment:
+    mode: mock
+    live-enabled: false

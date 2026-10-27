@@ -1,0 +1,83 @@
+package lk.crm.api.billing;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.UUID;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "billing_invoices")
+public class BillingInvoice {
+
+    @Id
+    private UUID id;
+
+    @Column(name = "tenant_id", nullable = false)
+    private UUID tenantId;
+
+    @Column(name = "invoice_number", nullable = false, unique = true, length = 48)
+    private String invoiceNumber;
+
+    @Column(name = "invoice_type", nullable = false, length = 32)
+    private String invoiceType;
+
+    @Column(nullable = false, precision = 19, scale = 2)
+    private BigDecimal amount;
+
+    @Column(nullable = false, length = 3)
+    private String currency;
+
+    @Column(nullable = false, length = 32)
+    private String status;
+
+    @Column(name = "payment_mode", nullable = false, length = 16)
+    private String paymentMode;
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+
+    protected BillingInvoice() {
+    }
+
+    public BillingInvoice(UUID tenantId, String invoiceType, BigDecimal amount, String currency, String paymentMode) {
+        this.id = UUID.randomUUID();
+        this.tenantId = tenantId;
+        this.invoiceNumber = "SIM-" + this.id.toString().substring(0, 12).toUpperCase();
+        this.invoiceType = invoiceType;
+        this.amount = amount;
+        this.currency = currency;
+        this.status = "SIMULATED_PENDING";
+        this.paymentMode = paymentMode;
+        this.createdAt = Instant.now();
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public UUID getTenantId() { return tenantId; }
+    public String getInvoiceType() { return invoiceType; }
+
+    public String getInvoiceNumber() {
+        return invoiceNumber;
+    }
+
+    public BigDecimal getAmount() {
+        return amount;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public String getPaymentMode() { return paymentMode; }
+    public void simulateStatus(String nextStatus) { this.status = nextStatus; }
+}

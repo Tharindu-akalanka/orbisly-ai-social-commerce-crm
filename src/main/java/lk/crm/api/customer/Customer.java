@@ -1,0 +1,37 @@
+package lk.crm.api.customer;
+
+import java.time.Instant;
+import java.util.UUID;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "customers")
+public class Customer {
+    @Id private UUID id;
+    @Column(name = "tenant_id", nullable = false) private UUID tenantId;
+    @Column(name = "display_name", nullable = false, length = 160) private String displayName;
+    @Column(length = 254) private String email;
+    @Column(length = 32) private String phone;
+    @Column(name = "preferred_language", nullable = false, length = 16) private String preferredLanguage;
+    @Column(nullable = false, length = 32) private String status;
+    @Column(name = "created_at", nullable = false) private Instant createdAt;
+
+    protected Customer() { }
+    public Customer(UUID tenantId, String displayName, String email, String phone, String preferredLanguage) {
+        this.id = UUID.randomUUID(); this.tenantId = tenantId; this.displayName = displayName;
+        this.email = email; this.phone = phone; this.preferredLanguage = preferredLanguage;
+        this.status = "ACTIVE"; this.createdAt = Instant.now();
+    }
+    public UUID getId() { return id; }
+    public UUID getTenantId() { return tenantId; }
+    public String getDisplayName() { return displayName; }
+    public String getEmail() { return email; }
+    public String getPhone() { return phone; }
+    public String getPreferredLanguage() { return preferredLanguage; }
+    public String getStatus() { return status; }
+    public Instant getCreatedAt() { return createdAt; }
+}
