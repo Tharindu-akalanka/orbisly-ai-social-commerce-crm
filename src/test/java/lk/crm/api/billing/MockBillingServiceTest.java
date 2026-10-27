@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import lk.crm.api.system.CrmMetrics;
+import lk.crm.api.ai.AiUsageFinalizationRepository;
 
 class MockBillingServiceTest {
 
@@ -29,7 +30,7 @@ class MockBillingServiceTest {
         );
         when(repository.save(any(BillingInvoice.class))).thenReturn(invoice);
 
-        MockBillingService service = new MockBillingService(false, repository, events, metrics());
+        MockBillingService service = service(repository, events);
 
         MockBillingService.RegistrationCharge charge = service.createRegistrationCharge(tenantId);
 
@@ -49,7 +50,7 @@ class MockBillingServiceTest {
         when(repository.save(invoice)).thenReturn(invoice);
         when(events.findByTenantIdAndProviderEventId(tenantId, "manual-event-1")).thenReturn(Optional.empty());
 
-        BillingInvoice result = new MockBillingService(false, repository, events, metrics()).simulate(tenantId, invoice.getId(), "SIMULATED_PAID", "manual-event-1");
+        BillingInvoice result = service(repository, events).simulate(tenantId, invoice.getId(), "SIMULATED_PAID", "manual-event-1");
 
         assertThat(result.getStatus()).isEqualTo("SIMULATED_PAID");
     }
@@ -64,7 +65,7 @@ class MockBillingServiceTest {
         when(events.findByTenantIdAndProviderEventId(tenantId, "provider-event-1")).thenReturn(Optional.of(event));
         when(repository.findByIdAndTenantId(invoice.getId(), tenantId)).thenReturn(Optional.of(invoice));
 
-        BillingInvoice result = new MockBillingService(false, repository, events, metrics())
+        BillingInvoice result = service(repository, events)
                 .simulate(tenantId, invoice.getId(), "SIMULATED_PAID", "provider-event-1");
 
         assertThat(result).isSameAs(invoice);
@@ -81,10 +82,13 @@ class MockBillingServiceTest {
                 .thenReturn(Optional.empty());
         when(repository.save(any(BillingInvoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
-        BillingInvoice first = new MockBillingService(false, repository, events, metrics()).createMonthlyPlatformInvoice(tenantId);
+        BillingInvoice first = service(repository, events).createMonthlyPlatformInvoice(tenantId);
         assertThat(first.getAmount()).isEqualByComparingTo("2000.00");
         assertThat(first.getInvoiceType()).isEqualTo("PLATFORM_MONTHLY");
         assertThat(first.getBillingPeriod()).hasSize(7);
     }
     private static CrmMetrics metrics() { return new CrmMetrics(new SimpleMeterRegistry()); }
+    private static MockBillingService service(BillingInvoiceRepository repository, BillingEventRepository events) {
+        return new MockBillingService(false, repository, events, metrics(), Mockito.mock(BillingInvoiceLineRepository.class), Mockito.mock(AiUsageFinalizationRepository.class));
+    }
 }

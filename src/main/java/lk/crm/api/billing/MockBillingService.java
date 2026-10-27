@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import lk.crm.api.system.CrmMetrics;
+import lk.crm.api.ai.AiUsageFinalizationRepository;
 
 @Service
 public class MockBillingService {
@@ -18,17 +19,22 @@ public class MockBillingService {
     private final BillingInvoiceRepository invoiceRepository;
     private final BillingEventRepository eventRepository;
     private final CrmMetrics metrics;
+    private final BillingInvoiceLineRepository invoiceLines;
+    private final AiUsageFinalizationRepository usageFinalizations;
 
     public MockBillingService(
             @Value("${crm.payment.live-enabled:false}") boolean liveEnabled,
             BillingInvoiceRepository invoiceRepository,
             BillingEventRepository eventRepository,
-            CrmMetrics metrics
+            CrmMetrics metrics,
+            BillingInvoiceLineRepository invoiceLines,
+            AiUsageFinalizationRepository usageFinalizations
     ) {
         this.liveEnabled = liveEnabled;
         this.invoiceRepository = invoiceRepository;
         this.eventRepository = eventRepository;
         this.metrics = metrics;
+        this.invoiceLines = invoiceLines; this.usageFinalizations = usageFinalizations;
     }
 
     public RegistrationCharge createRegistrationCharge(UUID tenantId) {
@@ -52,12 +58,19 @@ public class MockBillingService {
         );
     }
 
+    @Transactional
     public BillingInvoice createMonthlyPlatformInvoice(UUID tenantId) {
         if (liveEnabled) throw new IllegalStateException("Live payment gateway is disabled for this build phase");
         String period = YearMonth.now(ZoneOffset.UTC).toString();
-        return invoiceRepository.findByTenantIdAndInvoiceTypeAndBillingPeriod(tenantId, "PLATFORM_MONTHLY", period)
-                .orElseGet(() -> invoiceRepository.save(new BillingInvoice(tenantId, "PLATFORM_MONTHLY",
-                        new BigDecimal("2000.00"), "LKR", "MOCK", period)));
+        var existing = invoiceRepository.findByTenantIdAndInvoiceTypeAndBillingPeriod(tenantId, "PLATFORM_MONTHLY", period);
+        if (existing.isPresent()) return existing.get();
+        BillingInvoice invoice = invoiceRepository.save(new BillingInvoice(tenantId, "PLATFORM_MONTHLY",
+                new BigDecimal("2000.00"), "LKR", "MOCK", period));
+        invoiceLines.save(new BillingInvoiceLine(invoice.getId(), "BASE_SUBSCRIPTION", "Orbisly monthly platform plan", 1, 200000, 200000, "LKR"));
+        usageFinalizations.findByTenantIdAndBillingPeriod(tenantId, period).ifPresent(finalization ->
+                invoiceLines.save(new BillingInvoiceLine(invoice.getId(), "AI_USAGE", "Finalized AI usage for " + period,
+                        finalization.getTotalUnits(), 0, finalization.getCostMinor(), finalization.getCurrency())));
+        return invoice;
     }
 
     @Transactional

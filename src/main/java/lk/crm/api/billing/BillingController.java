@@ -27,15 +27,23 @@ public class BillingController {
     private final MockBillingService billing;
     private final TenantAccessService tenantAccess;
     private final AuditEventService auditEvents;
+    private final BillingInvoiceLineRepository invoiceLines;
 
     public BillingController(BillingInvoiceRepository invoices, MockBillingService billing, TenantAccessService tenantAccess,
-                             AuditEventService auditEvents) {
-        this.invoices = invoices; this.billing = billing; this.tenantAccess = tenantAccess; this.auditEvents = auditEvents;
+                             AuditEventService auditEvents, BillingInvoiceLineRepository invoiceLines) {
+        this.invoices = invoices; this.billing = billing; this.tenantAccess = tenantAccess; this.auditEvents = auditEvents; this.invoiceLines = invoiceLines;
     }
 
     @GetMapping
     public List<BillingInvoice> list() {
         return invoices.findAllByTenantIdOrderByCreatedAtDesc(tenantAccess.currentTenantId());
+    }
+
+    @GetMapping("/{invoiceId}/lines")
+    public List<BillingInvoiceLine> lines(@PathVariable UUID invoiceId) {
+        if (invoices.findByIdAndTenantId(invoiceId, tenantAccess.currentTenantId()).isEmpty())
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Invoice not found");
+        return invoiceLines.findAllByInvoiceIdOrderByCreatedAtAsc(invoiceId);
     }
 
     @PostMapping("/monthly")
