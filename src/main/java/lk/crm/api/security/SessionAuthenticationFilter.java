@@ -32,6 +32,7 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
                     .flatMap(session -> users.findById(session.getUserId()).map(user -> new Object[] {session, user}))
                     .ifPresent(values -> {
                         var user = (lk.crm.api.tenant.AppUser) values[1];
+                        if ("SUSPENDED".equals(user.getStatus()) || "DEACTIVATED".equals(user.getStatus())) return;
                         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
                                 user.getId(), null, java.util.List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole()))));
                     });

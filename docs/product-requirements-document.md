@@ -509,8 +509,8 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 
 | Task | Description | Priority | Depends on | Status |
 |---|---|---:|---|---|
-| C-001 | Implement users, memberships, roles, permissions, and tenant context | P0 | B-002 | In progress — persisted roles, authenticated authorities, and owner/admin team-member provisioning implemented; invite/revoke lifecycle pending |
-| C-002 | Implement login, refresh-token rotation, logout, revocation, reset, and MFA hooks | P0 | C-001 | In progress — bearer-token logout, revocation, and rotation implemented; reset/MFA hooks pending |
+| C-001 | Implement users, memberships, roles, permissions, and tenant context | P0 | B-002 | In progress — persisted roles, authenticated authorities, owner/admin team-member provisioning, same-tenant role updates, and suspension/deactivation lifecycle implemented; invitation workflow pending |
+| C-002 | Implement login, refresh-token rotation, logout, revocation, reset, and MFA hooks | P0 | C-001 | In progress — bearer-token logout, rotation, logout, and immediate revocation on member suspension/deactivation implemented; reset/MFA hooks pending |
 | C-003 | Add tenant ID to tenant-owned schema and PostgreSQL RLS policies | P0 | C-001 | Ready |
 | C-004 | Build authorization matrix and automated negative isolation tests | P0 | C-003 | In progress — role guards added to catalog/media, order, and audit APIs; negative integration coverage pending |
 | C-005 | Implement audit events for auth, admin, financial, export, and deletion actions | P0 | C-001 | In progress — immutable tenant audit records added for orders, payment-review transitions, and messages; remaining action coverage pending |

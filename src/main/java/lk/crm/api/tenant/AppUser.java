@@ -82,6 +82,14 @@ public class AppUser {
         return status;
     }
 
+    public void updateRole(String role) {
+        this.role = role;
+    }
+
+    public void updateStatus(String status) {
+        this.status = status;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }

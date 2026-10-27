@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.UUID;
 
 import lk.crm.api.tenant.AppUser;
 import lk.crm.api.tenant.AppUserRepository;
@@ -27,6 +28,7 @@ public class AuthService {
     public LoginResult login(String email, String password) {
         AppUser user = users.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
+        rejectInactive(user);
         if (!encoder.matches(password, user.getPasswordHash())) throw new IllegalArgumentException("Invalid email or password");
         return issueToken(user);
     }
@@ -42,7 +44,20 @@ public class AuthService {
                 .orElseThrow(() -> new IllegalArgumentException("Session is invalid or expired"));
         token.revoke(); sessions.save(token);
         AppUser user = users.findById(token.getUserId()).orElseThrow(() -> new IllegalArgumentException("User is invalid"));
+        rejectInactive(user);
         return issueToken(user);
+    }
+
+    public void revokeAll(UUID userId) {
+        var active = sessions.findAllByUserIdAndRevokedAtIsNull(userId);
+        active.forEach(SessionToken::revoke);
+        sessions.saveAll(active);
+    }
+
+    private static void rejectInactive(AppUser user) {
+        if ("SUSPENDED".equals(user.getStatus()) || "DEACTIVATED".equals(user.getStatus())) {
+            throw new IllegalArgumentException("User account is not active");
+        }
     }
 
     private LoginResult issueToken(AppUser user) {

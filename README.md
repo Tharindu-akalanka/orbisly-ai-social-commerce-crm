@@ -54,7 +54,7 @@ Implemented:
 - Java 17 Spring Boot API with PostgreSQL, Flyway, validation, Spring Security, and Actuator health checks.
 - Tenant registration with mock `LKR 2,500` registration invoice and configured `LKR 2,000` monthly base price.
 - BCrypt passwords, bearer sessions, persisted roles, logout, revocation, and token rotation.
-- Owner/admin team-member provisioning with allow-listed roles.
+- Owner/admin team-member provisioning with allow-listed roles, same-tenant role updates, and session-revoking suspension/deactivation.
 - Tenant-scoped customers, channel identities, customer notes, tags, assignment, communication preferences, conversations, messages, search, pagination, and retry idempotency.
 - Generic products, SKU, price, currency, availability, custom attributes, variants, and private media metadata.
 - Private local media storage with MIME/size limits, SHA-256, authenticated download, and `PENDING_SCAN` status.

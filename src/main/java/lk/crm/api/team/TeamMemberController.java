@@ -12,6 +12,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -21,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 import lk.crm.api.tenant.AppUser;
 import lk.crm.api.tenant.AppUserRepository;
 import lk.crm.api.tenant.TenantAccessService;
+import lk.crm.api.security.AuthService;
 
 @RestController
 @RequestMapping("/api/v1/team-members")
@@ -30,9 +33,11 @@ public class TeamMemberController {
     private final TenantAccessService tenantAccess;
     private final AppUserRepository users;
     private final PasswordEncoder passwordEncoder;
+    private final AuthService authService;
 
-    public TeamMemberController(TenantAccessService tenantAccess, AppUserRepository users, PasswordEncoder passwordEncoder) {
-        this.tenantAccess = tenantAccess; this.users = users; this.passwordEncoder = passwordEncoder;
+    public TeamMemberController(TenantAccessService tenantAccess, AppUserRepository users, PasswordEncoder passwordEncoder,
+                                AuthService authService) {
+        this.tenantAccess = tenantAccess; this.users = users; this.passwordEncoder = passwordEncoder; this.authService = authService;
     }
 
     @GetMapping
@@ -51,5 +56,29 @@ public class TeamMemberController {
         AppUser user = users.save(new AppUser(tenantId, request.fullName(), request.email(),
                 passwordEncoder.encode(request.password()), role, "ACTIVE"));
         return TeamMemberResponse.from(user);
+    }
+
+    @PatchMapping("/{userId}")
+    public TeamMemberResponse update(@PathVariable UUID userId, @Valid @RequestBody TeamMemberUpdateRequest request) {
+        UUID tenantId = tenantAccess.currentTenantId();
+        UUID currentUserId = (UUID) org.springframework.security.core.context.SecurityContextHolder
+                .getContext().getAuthentication().getPrincipal();
+        if (currentUserId.equals(userId)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "You cannot modify your own team membership");
+        AppUser user = users.findById(userId).filter(candidate -> candidate.getTenantId().equals(tenantId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Team member not found"));
+        if (request.role() == null && request.status() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one field is required");
+        if (request.role() != null) {
+            String role = request.role().toUpperCase(Locale.ROOT);
+            if (!ALLOWED_ROLES.contains(role)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported team role");
+            user.updateRole(role);
+        }
+        if (request.status() != null) {
+            String status = request.status().toUpperCase(Locale.ROOT);
+            if (!Set.of("ACTIVE", "SUSPENDED", "DEACTIVATED").contains(status))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported team status");
+            user.updateStatus(status);
+            if (!"ACTIVE".equals(status)) authService.revokeAll(user.getId());
+        }
+        return TeamMemberResponse.from(users.save(user));
     }
 }

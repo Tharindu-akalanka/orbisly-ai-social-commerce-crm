@@ -56,7 +56,7 @@ Sensitive order and message changes also create immutable tenant-scoped records 
 
 Read the latest tenant activity records with `GET /api/v1/audit-events` using the same bearer token.
 
-Authenticated sessions now carry the persisted tenant role as a Spring authority. Owner/admin roles can review audit records; catalog writes require owner/admin/catalog-manager roles; order writes require owner/admin/sales-agent roles. Registration currently creates a tenant owner, while membership management is a later slice.
+Authenticated sessions now carry the persisted tenant role as a Spring authority. Owner/admin roles can review audit records; catalog writes require owner/admin/catalog-manager roles; order writes require owner/admin/sales-agent roles. Registration creates a tenant owner, and owner/admin users can manage same-tenant member roles and suspend/deactivate members. Suspended/deactivated members cannot log in or use existing sessions.
 
 The generic `Explain My Business` profile is versioned whenever an owner/admin saves it. Use `GET /api/v1/business-profile/versions` to inspect snapshots and `POST /api/v1/business-profile/versions/VERSION/rollback` to create a new active snapshot from an earlier version. Profile fields remain tenant-configurable; no denim or other industry workflow is assumed.
 
@@ -67,6 +67,14 @@ curl -X POST http://localhost:8080/api/v1/team-members ^
   -H "Authorization: Bearer YOUR_TOKEN" ^
   -H "Content-Type: application/json" ^
   -d "{\"fullName\":\"Catalog User\",\"email\":\"catalog@example.test\",\"password\":\"local-team-password-123\",\"role\":\"CATALOG_MANAGER\"}"
+```
+
+Update a member role or suspend/deactivate the member. The current user cannot modify their own membership, and suspension/deactivation revokes all active sessions:
+
+```powershell
+curl -X PATCH http://localhost:8080/api/v1/team-members/USER_ID ^
+  -H "Authorization: Bearer $token" -H "Content-Type: application/json" ^
+  -d "{\"status\":\"SUSPENDED\"}"
 ```
 
 Link a provider-neutral channel identity to a tenant customer:
