@@ -15,5 +15,8 @@ class ConversationTest {
         conversation.updateLabels("[\"priority\",\"needs_review\"]");
 
         assertThat(conversation.getLabels()).contains("priority", "needs_review");
+
+        conversation.updateStatus("SNOOZED");
+        assertThat(conversation.getStatus()).isEqualTo("SNOOZED");
     }
 }

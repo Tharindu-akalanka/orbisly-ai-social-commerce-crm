@@ -30,6 +30,11 @@ public class Conversation {
     }
     public void touch(Instant at) { this.lastMessageAt = at; }
     public void updateLabels(String labels) { this.labels = labels == null || labels.isBlank() ? "[]" : labels; }
+    public void updateStatus(String status) {
+        if (!java.util.Set.of("OPEN", "CLOSED", "SNOOZED").contains(status))
+            throw new IllegalArgumentException("Unsupported conversation status");
+        this.status = status;
+    }
     public UUID getId() { return id; }
     public UUID getTenantId() { return tenantId; }
     public UUID getCustomerId() { return customerId; }

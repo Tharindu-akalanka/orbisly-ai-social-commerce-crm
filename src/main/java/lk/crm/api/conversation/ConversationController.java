@@ -65,14 +65,23 @@ public class ConversationController {
         UUID tenantId = tenantAccess.currentTenantId();
         Conversation conversation = conversations.findByIdAndTenantId(conversationId, tenantId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversation not found"));
+        if (request.labels() == null && request.status() == null)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one field is required");
+        String oldStatus = conversation.getStatus();
         try {
-            conversation.updateLabels(objectMapper.writeValueAsString(request.labels() == null ? List.of() : request.labels()));
+            if (request.labels() != null)
+                conversation.updateLabels(objectMapper.writeValueAsString(request.labels()));
         } catch (JsonProcessingException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Labels could not be encoded", exception);
         }
+        if (request.status() != null) {
+            try { conversation.updateStatus(request.status().toUpperCase(java.util.Locale.ROOT)); }
+            catch (IllegalArgumentException exception) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage()); }
+        }
         Conversation saved = conversations.save(conversation);
-        auditEvents.record(tenantId, "CONVERSATION_LABELS_UPDATED", "CONVERSATION", conversationId,
-                "{\"labels\":" + saved.getLabels() + "}");
+        auditEvents.record(tenantId, "CONVERSATION_UPDATED", "CONVERSATION", conversationId,
+                "{\"labels\":" + saved.getLabels() + ",\"oldStatus\":\"" + oldStatus
+                        + "\",\"newStatus\":\"" + saved.getStatus() + "\"}");
         return saved;
     }
 }
