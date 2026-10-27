@@ -1,6 +1,10 @@
 package lk.crm.api.ai;
 
 import java.util.List;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.YearMonth;
+import java.util.UUID;
 
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,5 +25,15 @@ public class AiUsageController {
     @GetMapping
     public List<AiUsageEvent> list() {
         return usageEvents.findTop100ByTenantIdOrderByCreatedAtDesc(tenantAccess.currentTenantId());
+    }
+
+    @GetMapping("/summary")
+    public AiUsageSummaryResponse summary() {
+        UUID tenantId = tenantAccess.currentTenantId();
+        Instant start = YearMonth.now(ZoneOffset.UTC).atDay(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+        long input = usageEvents.sumInputUnitsSince(tenantId, start);
+        long output = usageEvents.sumOutputUnitsSince(tenantId, start);
+        return new AiUsageSummaryResponse(YearMonth.now(ZoneOffset.UTC).toString(), input, output,
+                input + output, 0, "LKR", "mock");
     }
 }
