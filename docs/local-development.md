@@ -163,6 +163,8 @@ Conversations support tenant-configurable labels and basic status with `PATCH /a
 
 Privacy request tracking is available to owners/admins at `GET/POST /api/v1/privacy/data-rights` and `PATCH /api/v1/privacy/data-rights/REQUEST_ID`. Request types are `EXPORT`, `CORRECTION`, and `DELETION`; every create request requires an idempotency key. Legal hold blocks completion, and deletion execution remains intentionally disabled until retention/legal requirements and an approved executor are defined.
 
+Actuator metrics include bounded `crm.http.errors`, `crm.outbox.*`, `crm.ai.blocked`, and `crm.billing.events` counters. They deliberately do not use tenant IDs or message content as metric labels; production dashboards and alert ownership remain deployment work.
+
 Outbound message delivery state starts at `QUEUED` and can move through `SENT` to `DELIVERED`, or to `FAILED`/`UNKNOWN`. Operators or a future provider worker can update it with `PATCH /api/v1/conversations/CONVERSATION_ID/messages/MESSAGE_ID/delivery-status` and `{ "status": "SENT" }`; terminal states cannot be silently moved backwards.
 
 ```text

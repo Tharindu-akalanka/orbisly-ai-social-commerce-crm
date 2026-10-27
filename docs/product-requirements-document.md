@@ -503,7 +503,7 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 | B-003 | Configure CI with tests, SAST, dependency scan, secret scan, formatting, and artifact build | P0 | B-001 | Ready |
 | B-004 | Define infrastructure as code, environments, configuration, and deployment strategy | P0 | A-004 | Ready |
 | B-005 | Configure secret manager integration and redacted configuration handling | P0 | B-004 | Ready |
-| B-006 | Add structured logs, correlation IDs, metrics, tracing, dashboards, and alert ownership | P1 | B-001 | In progress — request correlation IDs and secure response headers implemented; metrics/tracing/dashboards/alert ownership pending |
+| B-006 | Add structured logs, correlation IDs, metrics, tracing, dashboards, and alert ownership | P1 | B-001 | In progress — request correlation IDs, secure response headers, and bounded custom Micrometer counters for HTTP errors, outbox, AI blocks, and billing events implemented; tracing/dashboards/alert ownership pending |
 
 ### Epic C — Identity and tenant isolation
 

@@ -16,8 +16,11 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+    private final CrmMetrics metrics;
+    public GlobalExceptionHandler(CrmMetrics metrics) { this.metrics = metrics; }
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiErrorResponse> validation(MethodArgumentNotValidException exception, HttpServletRequest request) {
+        metrics.httpError(HttpStatus.BAD_REQUEST.value());
         Map<String, String> fields = new LinkedHashMap<>();
         exception.getBindingResult().getFieldErrors().forEach(error -> fields.putIfAbsent(error.getField(), error.getDefaultMessage()));
         return response(HttpStatus.BAD_REQUEST, "Validation failed", fields);
@@ -26,12 +29,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResponseStatusException.class)
     public ResponseEntity<ApiErrorResponse> status(ResponseStatusException exception, HttpServletRequest request) {
         HttpStatus status = HttpStatus.resolve(exception.getStatusCode().value());
+        metrics.httpError(status == null ? HttpStatus.INTERNAL_SERVER_ERROR.value() : status.value());
         return response(status == null ? HttpStatus.INTERNAL_SERVER_ERROR : status,
                 exception.getReason() == null ? "Request failed" : exception.getReason(), Map.of());
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> unexpected(Exception exception, HttpServletRequest request) {
+        metrics.httpError(HttpStatus.INTERNAL_SERVER_ERROR.value());
         return response(HttpStatus.INTERNAL_SERVER_ERROR, "Unexpected server error", Map.of());
     }
 

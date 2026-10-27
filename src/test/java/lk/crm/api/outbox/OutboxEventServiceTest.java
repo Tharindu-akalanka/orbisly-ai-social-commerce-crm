@@ -10,6 +10,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import lk.crm.api.system.CrmMetrics;
 
 class OutboxEventServiceTest {
     @Test
@@ -20,7 +22,7 @@ class OutboxEventServiceTest {
         when(repository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(repository.findById(event.getId())).thenReturn(Optional.of(event));
 
-        int count = new OutboxEventService(repository).dispatchBatch(100, ignored -> { });
+        int count = new OutboxEventService(repository, metrics()).dispatchBatch(100, ignored -> { });
 
         assertThat(count).isOne();
         assertThat(event.getStatus()).isEqualTo("PUBLISHED");
@@ -34,7 +36,7 @@ class OutboxEventServiceTest {
         when(repository.saveAll(any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(repository.findById(event.getId())).thenReturn(Optional.of(event));
 
-        new OutboxEventService(repository).dispatchBatch(100, ignored -> {
+        new OutboxEventService(repository, metrics()).dispatchBatch(100, ignored -> {
             throw new IllegalStateException("broker unavailable");
         });
 
@@ -45,4 +47,5 @@ class OutboxEventServiceTest {
     private static OutboxEvent event() {
         return new OutboxEvent(UUID.randomUUID(), "TEST", "ORDER", UUID.randomUUID(), "{}");
     }
+    private static CrmMetrics metrics() { return new CrmMetrics(new SimpleMeterRegistry()); }
 }

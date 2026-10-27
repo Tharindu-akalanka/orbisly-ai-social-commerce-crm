@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import lk.crm.api.system.CrmMetrics;
 
 @Service
 public class MockBillingService {
@@ -14,15 +15,18 @@ public class MockBillingService {
     private final boolean liveEnabled;
     private final BillingInvoiceRepository invoiceRepository;
     private final BillingEventRepository eventRepository;
+    private final CrmMetrics metrics;
 
     public MockBillingService(
             @Value("${crm.payment.live-enabled:false}") boolean liveEnabled,
             BillingInvoiceRepository invoiceRepository,
-            BillingEventRepository eventRepository
+            BillingEventRepository eventRepository,
+            CrmMetrics metrics
     ) {
         this.liveEnabled = liveEnabled;
         this.invoiceRepository = invoiceRepository;
         this.eventRepository = eventRepository;
+        this.metrics = metrics;
     }
 
     public RegistrationCharge createRegistrationCharge(UUID tenantId) {
@@ -58,6 +62,7 @@ public class MockBillingService {
         if (existingEvent.isPresent()) {
             if (!existingEvent.get().getInvoiceId().equals(invoiceId) || !existingEvent.get().getStatus().equals(nextStatus))
                 throw new IllegalStateException("Billing event id was already used for a different result");
+            metrics.billingEvent(nextStatus, true);
             return invoiceRepository.findByIdAndTenantId(invoiceId, tenantId).orElseThrow(() -> new IllegalArgumentException("Invoice not found"));
         }
         BillingInvoice invoice = invoiceRepository.findByIdAndTenantId(invoiceId, tenantId)
@@ -66,6 +71,7 @@ public class MockBillingService {
         invoice.simulateStatus(nextStatus);
         BillingInvoice saved = invoiceRepository.save(invoice);
         eventRepository.save(new BillingEvent(tenantId, invoiceId, eventId, nextStatus));
+        metrics.billingEvent(nextStatus, false);
         return saved;
     }
 
