@@ -14,6 +14,11 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.security.access.prepost.PreAuthorize;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import lk.crm.api.tenant.AppUserRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 
@@ -22,9 +27,12 @@ import org.springframework.data.domain.PageRequest;
 public class CustomerController {
     private final CustomerRepository customers;
     private final TenantAccessService tenantAccess;
+    private final AppUserRepository users;
+    private final ObjectMapper objectMapper;
 
-    public CustomerController(CustomerRepository customers, TenantAccessService tenantAccess) {
-        this.customers = customers; this.tenantAccess = tenantAccess;
+    public CustomerController(CustomerRepository customers, TenantAccessService tenantAccess, AppUserRepository users,
+                              ObjectMapper objectMapper) {
+        this.customers = customers; this.tenantAccess = tenantAccess; this.users = users; this.objectMapper = objectMapper;
     }
 
     @GetMapping
@@ -48,6 +56,25 @@ public class CustomerController {
     }
 
     private static int boundedSize(int size) { return Math.max(1, Math.min(size, 100)); }
+
+    @PatchMapping("/{customerId}")
+    @PreAuthorize("hasAnyRole('TENANT_OWNER','ADMIN','SALES_AGENT','SUPPORT_AGENT')")
+    public Customer update(@PathVariable java.util.UUID customerId, @Valid @RequestBody CustomerUpdateRequest request) {
+        java.util.UUID tenantId = tenantAccess.currentTenantId();
+        Customer customer = customers.findById(customerId).filter(item -> item.getTenantId().equals(tenantId))
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found"));
+        if (request.assignedUserId() != null && users.findById(request.assignedUserId())
+                .filter(user -> user.getTenantId().equals(tenantId)).isEmpty()) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Assigned user is not in this tenant");
+        }
+        try {
+            String tags = request.tags() == null ? customer.getTags() : objectMapper.writeValueAsString(request.tags());
+            customer.updateOrganization(tags, request.assignedUserId());
+            return customers.save(customer);
+        } catch (java.io.IOException e) {
+            throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid customer tags");
+        }
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

@@ -147,6 +147,8 @@ Order items may include an optional `variantId`. The API verifies that the varia
 
 Inventory adjustments use `POST /api/v1/inventory/adjust` with `productId`, optional `variantId`, non-zero `delta`, `reason`, and optional `referenceId`. The current balance cannot become negative, and each adjustment is recorded in the movement ledger. Order reservation/release will be added before production inventory use.
 
+Customer tags and assignment can be updated with `PATCH /api/v1/customers/CUSTOMER_ID` using `{ "tags": ["vip", "wholesale"], "assignedUserId": "USER_ID" }`. The assigned user must belong to the same tenant.
+
 ```text
 curl -X POST http://localhost:8080/api/v1/ai/preview ^
   -H "Authorization: Bearer YOUR_TOKEN" ^

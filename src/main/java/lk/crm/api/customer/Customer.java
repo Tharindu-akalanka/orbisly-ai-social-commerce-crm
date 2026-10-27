@@ -7,6 +7,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "customers")
@@ -18,6 +20,8 @@ public class Customer {
     @Column(length = 32) private String phone;
     @Column(name = "preferred_language", nullable = false, length = 16) private String preferredLanguage;
     @Column(nullable = false, length = 32) private String status;
+    @JdbcTypeCode(SqlTypes.JSON) @Column(nullable = false, columnDefinition = "jsonb") private String tags;
+    @Column(name = "assigned_user_id") private UUID assignedUserId;
     @Column(name = "created_at", nullable = false) private Instant createdAt;
 
     protected Customer() { }
@@ -25,6 +29,11 @@ public class Customer {
         this.id = UUID.randomUUID(); this.tenantId = tenantId; this.displayName = displayName;
         this.email = email; this.phone = phone; this.preferredLanguage = preferredLanguage;
         this.status = "ACTIVE"; this.createdAt = Instant.now();
+        this.tags = "[]";
+    }
+    public void updateOrganization(String tags, UUID assignedUserId) {
+        this.tags = tags == null || tags.isBlank() ? "[]" : tags;
+        this.assignedUserId = assignedUserId;
     }
     public UUID getId() { return id; }
     public UUID getTenantId() { return tenantId; }
@@ -34,4 +43,6 @@ public class Customer {
     public String getPreferredLanguage() { return preferredLanguage; }
     public String getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
+    public String getTags() { return tags; }
+    public UUID getAssignedUserId() { return assignedUserId; }
 }

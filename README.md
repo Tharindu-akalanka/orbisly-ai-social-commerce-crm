@@ -55,7 +55,7 @@ Implemented:
 - Tenant registration with mock `LKR 2,500` registration invoice and configured `LKR 2,000` monthly base price.
 - BCrypt passwords, bearer sessions, persisted roles, logout, revocation, and token rotation.
 - Owner/admin team-member provisioning with allow-listed roles.
-- Tenant-scoped customers, channel identities, customer notes, conversations, messages, search, pagination, and retry idempotency.
+- Tenant-scoped customers, channel identities, customer notes, tags, assignment, conversations, messages, search, pagination, and retry idempotency.
 - Generic products, SKU, price, currency, availability, custom attributes, variants, and private media metadata.
 - Private local media storage with MIME/size limits, SHA-256, authenticated download, and `PENDING_SCAN` status.
 - Draft orders with server totals, product/SKU snapshots, payment-review state machine, audit events, and transactional outbox events.
