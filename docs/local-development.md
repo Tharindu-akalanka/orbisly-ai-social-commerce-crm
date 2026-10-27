@@ -137,7 +137,7 @@ Add a generic business fact with `POST /api/v1/business-knowledge/facts` using `
 
 Channel connections currently store only a provider account ID and a secret-manager reference. Owners/admins can create a test-mode connection with `POST /api/v1/channel-connections` and rotate its reference/update status with `PATCH /api/v1/channel-connections/CONNECTION_ID`; `liveEnabled` remains false and no provider API call is made. Never send a raw WhatsApp/Messenger token in `credentialReference`.
 
-The backend includes a provider-neutral HMAC-SHA256 verifier for future signed webhook ingress. Live routes must load the provider secret from a secret manager, verify the raw request body before parsing it, persist the inbox event, and only then acknowledge it. The current `/api/v1/test/webhooks/*` route remains authenticated test mode.
+The backend includes a provider-neutral HMAC-SHA256 verifier for future signed webhook ingress. Inbox events now support `PENDING`/`PROCESSING`/`RETRY`/`PROCESSED`/`DEAD_LETTER` with stale-worker recovery and a `dispatchBatch(...)` handler boundary. Live routes must load the provider secret from a secret manager, verify the raw request body before parsing it, persist the inbox event, and only then acknowledge it. The current `/api/v1/test/webhooks/*` route remains authenticated test mode.
 
 Each API response now includes an `X-Request-Id` correlation ID. A safe incoming ID is preserved; unsafe or missing IDs are replaced with a generated UUID and placed in the logging MDC as `requestId`. The API also sends restrictive CSP, frame, and referrer headers.
 
