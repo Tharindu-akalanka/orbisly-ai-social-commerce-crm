@@ -135,7 +135,7 @@ The preview is deliberately mock-only. It detects Sinhala, Tamil, or English, re
 
 Add a generic business fact with `POST /api/v1/business-knowledge/facts` using `{ "category": "FAQ", "factKey": "returns", "factValue": "...", "language": "en" }`. Facts can be listed with `GET` or archived with `POST /api/v1/business-knowledge/facts/FACT_ID/archive`. The mock preview reports how many active tenant facts were available as source context.
 
-Channel connections currently store only a provider account ID and a secret-manager reference. Owners/admins can create a test-mode connection with `POST /api/v1/channel-connections`; `liveEnabled` remains false and no provider API call is made. Never send a raw WhatsApp/Messenger token in `credentialReference`.
+Channel connections currently store only a provider account ID and a secret-manager reference. Owners/admins can create a test-mode connection with `POST /api/v1/channel-connections` and rotate its reference/update status with `PATCH /api/v1/channel-connections/CONNECTION_ID`; `liveEnabled` remains false and no provider API call is made. Never send a raw WhatsApp/Messenger token in `credentialReference`.
 
 The backend includes a provider-neutral HMAC-SHA256 verifier for future signed webhook ingress. Live routes must load the provider secret from a secret manager, verify the raw request body before parsing it, persist the inbox event, and only then acknowledge it. The current `/api/v1/test/webhooks/*` route remains authenticated test mode.
 

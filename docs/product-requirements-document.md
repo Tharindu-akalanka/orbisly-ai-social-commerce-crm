@@ -548,7 +548,7 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 | Task | Description | Priority | Depends on | Status |
 |---|---|---:|---|---|
 | G-001 | Confirm official product permissions, app review, account setup, and provider compliance | P0 | A-001 | Blocked — provider decisions |
-| G-002 | Implement provider account connection and encrypted token references | P1 | B-005, C-003 | In progress — provider-neutral account records and secret-manager references implemented with live activation false; real OAuth/token adapters pending |
+| G-002 | Implement provider account connection and encrypted token references | P1 | B-005, C-003 | In progress — provider-neutral account records, secret-manager references, credential rotation, connection status, audit events, and live activation false implemented; real OAuth/token adapters pending |
 | G-003 | Implement verified webhook ingress and durable inbox | P0 | G-002, F-002 | In progress — tenant-scoped test inbox, duplicate protection, and HMAC-SHA256 verifier implemented; live provider ingress pending |
 | G-004 | Implement async inbound/outbound message workers, retries, DLQ, and replay | P1 | G-003, E-002 | Ready |
 | G-005 | Implement delivery/read status and provider reconciliation | P1 | G-004 | Ready |

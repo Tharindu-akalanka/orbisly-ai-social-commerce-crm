@@ -13,9 +13,12 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.server.ResponseStatusException;
 
 import lk.crm.api.tenant.TenantAccessService;
+import lk.crm.api.audit.AuditEventService;
 
 @RestController
 @RequestMapping("/api/v1/channel-connections")
@@ -24,9 +27,10 @@ public class ChannelConnectionController {
     private static final java.util.Set<String> ALLOWED_PROVIDERS = java.util.Set.of("WHATSAPP", "MESSENGER", "TEST");
     private final TenantAccessService tenantAccess;
     private final ChannelConnectionRepository connections;
+    private final AuditEventService auditEvents;
 
-    public ChannelConnectionController(TenantAccessService tenantAccess, ChannelConnectionRepository connections) {
-        this.tenantAccess = tenantAccess; this.connections = connections;
+    public ChannelConnectionController(TenantAccessService tenantAccess, ChannelConnectionRepository connections, AuditEventService auditEvents) {
+        this.tenantAccess = tenantAccess; this.connections = connections; this.auditEvents = auditEvents;
     }
 
     @GetMapping
@@ -44,5 +48,22 @@ public class ChannelConnectionController {
         }
         return connections.save(new ChannelConnection(tenantAccess.currentTenantId(), provider,
                 request.externalAccountId(), request.credentialReference()));
+    }
+
+    @PatchMapping("/{connectionId}")
+    public ChannelConnection update(@PathVariable java.util.UUID connectionId,
+                                    @Valid @RequestBody ChannelConnectionUpdateRequest request) {
+        java.util.UUID tenantId = tenantAccess.currentTenantId();
+        if (request.credentialReference() == null && request.status() == null)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "At least one field is required");
+        ChannelConnection connection = connections.findByIdAndTenantId(connectionId, tenantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Channel connection not found"));
+        String oldStatus = connection.getStatus();
+        try { connection.update(request.credentialReference(), request.status()); }
+        catch (IllegalArgumentException exception) { throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage()); }
+        ChannelConnection saved = connections.save(connection);
+        auditEvents.record(tenantId, "CHANNEL_CONNECTION_UPDATED", "CHANNEL_CONNECTION", connectionId,
+                "{\"provider\":\"" + saved.getProvider() + "\",\"oldStatus\":\"" + oldStatus + "\",\"newStatus\":\"" + saved.getStatus() + "\"}");
+        return saved;
     }
 }

@@ -38,4 +38,15 @@ public class ChannelConnection {
     public boolean isLiveEnabled() { return liveEnabled; }
     public Instant getCreatedAt() { return createdAt; }
     public Instant getUpdatedAt() { return updatedAt; }
+    public void update(String credentialReference, String status) {
+        if (credentialReference != null && !credentialReference.isBlank()) this.credentialReference = credentialReference.trim();
+        if (status != null) {
+            String normalized = status.toUpperCase(java.util.Locale.ROOT);
+            if (!java.util.Set.of("CONNECTED", "DISCONNECTED", "ERROR").contains(normalized))
+                throw new IllegalArgumentException("Unsupported channel connection status");
+            this.status = normalized;
+        }
+        this.liveEnabled = false;
+        this.updatedAt = Instant.now();
+    }
 }
