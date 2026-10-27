@@ -585,9 +585,9 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 | J-002 | Implement fulfillment/tracking adapter, last-known status, retries, and reconciliation | P2 | J-001, H-004 | Deferred — Release 3 |
 | J-003 | Implement reviews, reporting, moderation states, and audit | P2 | E-001 | Deferred — Release 3 |
 | J-004 | Define Orbisly Starter registration fee `LKR 2,500`, mandatory monthly base price `LKR 2,000`, entitlements, limits, grace period, and billing-period boundaries | P1 | A-001 | Ready |
-| J-005 | Implement subscription event inbox, entitlements, reconciliation, and billing admin | P1 | J-004, H-004 | Ready |
+| J-005 | Implement subscription event inbox, entitlements, reconciliation, and billing admin | P1 | J-004, H-004 | In progress — mock Starter subscription activation/cancellation with registration-payment gate, tenant-scoped state, and audit events implemented; provider subscription events/entitlements reconciliation pending |
 | J-006 | Implement provider-hosted card setup and store only payment-method references | P1 | J-004, B-005 | Deferred — use mock payment method in testing |
-| J-007 | Implement monthly base-plan invoice and first-charge idempotency | P1 | J-006 | Ready — simulated payment only |
+| J-007 | Implement monthly base-plan invoice and first-charge idempotency | P1 | J-006 | In progress — mock monthly base invoice, billing period idempotency, and Starter subscription state implemented; provider charge flow deferred |
 | J-008 | Implement AI usage metering, estimated spend, configurable limits, alerts, and kill switch | P1 | J-004, H-002 | In progress — mock preview usage metering, tenant usage listing/period summary, admin-configurable monthly unit limits, concurrency-safe enforcement, and kill switch implemented; spend alerts and provider-cost finalization pending |
 | J-009 | Implement month-end usage finalization and immutable usage invoice line items | P1 | J-008 | In progress — tenant/period idempotent immutable usage finalization and separate base/AI invoice line records implemented with mock zero cost; provider-cost finalization pending |
 | J-010 | Implement next-cycle invoice containing next base-plan charge plus previous-period AI usage | P1 | J-007, J-009 | Ready |

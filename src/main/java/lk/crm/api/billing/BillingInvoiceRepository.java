@@ -10,4 +10,5 @@ public interface BillingInvoiceRepository extends JpaRepository<BillingInvoice, 
     List<BillingInvoice> findAllByTenantIdOrderByCreatedAtDesc(UUID tenantId);
     Optional<BillingInvoice> findByIdAndTenantId(UUID id, UUID tenantId);
     Optional<BillingInvoice> findByTenantIdAndInvoiceTypeAndBillingPeriod(UUID tenantId, String invoiceType, String billingPeriod);
+    Optional<BillingInvoice> findTopByTenantIdAndInvoiceTypeOrderByCreatedAtDesc(UUID tenantId, String invoiceType);
 }

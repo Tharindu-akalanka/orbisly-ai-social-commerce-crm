@@ -127,6 +127,8 @@ curl -X POST http://localhost:8080/api/v1/auth/logout -H "Authorization: Bearer 
 
 Billing is still mock-only. Owners/admins can list invoices with `GET /api/v1/billing/invoices`, create the current tenant's idempotent `LKR 2,000.00` platform invoice with `POST /api/v1/billing/invoices/monthly`, and simulate a test state with `POST /api/v1/billing/invoices/INVOICE_ID/simulate` and body `{"status":"SIMULATED_PAID","providerEventId":"test-event-1"}`. Allowed states are `SIMULATED_PAID`, `SIMULATED_FAILED`, and `SIMULATED_REFUNDED`; repeated delivery of the same tenant-scoped `providerEventId` is idempotent, and refunds require a simulated paid invoice. No card or live provider request is made.
 
+After the registration invoice is simulated as paid, owners/admins can activate the mock Starter subscription with `POST /api/v1/billing/subscription/activate`, inspect it with `GET /api/v1/billing/subscription`, or cancel it with `POST /api/v1/billing/subscription/cancel`. These endpoints do not charge a card.
+
 Payment-review order transitions are also mock/manual only. Use `POST /api/v1/orders/ORDER_ID/payment-action/APPROVE`, `REJECT`, `REQUEST_REFUND`, or `APPROVE_REFUND` with an optional body such as `{"reason":"receipt checked","paymentReference":"mock-event-1","paymentEvidenceNote":"Owner reviewed receipt"}`. Only non-sensitive provider/event references are stored; raw card-like numbers are rejected. Invalid transitions return `409`; each valid action creates an audit event and outbox event without charging or refunding a card.
 
 ## Test the configurable AI preview
