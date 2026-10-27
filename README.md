@@ -71,7 +71,7 @@ Still incomplete:
 - Official WhatsApp/Messenger OAuth, provider adapters, live webhooks, outbound workers, delivery reconciliation, and outage tests.
 - PostgreSQL RLS, full negative cross-tenant integration tests, MFA, password reset, invitation/revocation lifecycle, and support-access controls.
 - Malware scanning, quarantine, thumbnails, cloud object storage, signed URLs, lifecycle cleanup, and restore testing.
-- Inventory ledger, stock reservation, variant selection in orders, courier adapters, reviews, notifications, and reporting.
+- Courier adapters, reviews, notifications, reporting, and full inventory reconciliation/stock-adjustment workflows.
 - Real AI provider adapter, retrieval, prompt-injection defenses, approval policy, limits, alerts, kill switch, and cost reconciliation.
 - Subscription ledger, AI usage finalization, dunning, refunds/reconciliation, and complete mock billing callbacks.
 - Python image-matching service, Android/iOS clients, and fully connected web application.
@@ -106,7 +106,7 @@ Main packages under `src/main/java/lk/crm/api/`:
 - `channel` — provider-neutral connection metadata
 - `system` — health and request correlation
 
-Migrations are in `src/main/resources/db/migration/` and currently run from `V1` through `V23`. Add a new migration; do not edit an already-applied migration in a shared environment.
+Migrations are in `src/main/resources/db/migration/` and currently run from `V1` through `V27`. Add a new migration; do not edit an already-applied migration in a shared environment. Inventory balances, movement ledger, and order reservation/release are implemented; reconciliation and operational stock-adjustment workflows remain to be hardened for production.
 
 ## Local development
 

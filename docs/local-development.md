@@ -145,7 +145,7 @@ Product variants can be added with `POST /api/v1/catalog/products/PRODUCT_ID/var
 
 Order items may include an optional `variantId`. The API verifies that the variant belongs to the selected tenant product, uses its price override when present, and stores the selected variant ID/name/SKU snapshot. Unavailable variants cannot be ordered.
 
-Inventory adjustments use `POST /api/v1/inventory/adjust` with `productId`, optional `variantId`, non-zero `delta`, `reason`, and optional `referenceId`. The current balance cannot become negative, and each adjustment is recorded in the movement ledger. Order reservation/release will be added before production inventory use.
+Inventory adjustments use `POST /api/v1/inventory/adjust` with `productId`, optional `variantId`, non-zero `delta`, `reason`, and optional `referenceId`. The current balance cannot become negative, and each adjustment is recorded in the movement ledger. Order creation reserves tracked stock; payment rejection releases it; payment approval consumes the reservation; and approved refunds return it to stock. Reconciliation and operational stock-adjustment workflows still need production hardening.
 
 Customer tags and assignment can be updated with `PATCH /api/v1/customers/CUSTOMER_ID` using `{ "tags": ["vip", "wholesale"], "assignedUserId": "USER_ID" }`. The assigned user must belong to the same tenant.
 
