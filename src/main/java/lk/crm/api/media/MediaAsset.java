@@ -41,4 +41,11 @@ public class MediaAsset {
     public String getSha256() { return sha256; }
     public String getStatus() { return status; }
     public Instant getCreatedAt() { return createdAt; }
+    public void updateScanStatus(String nextStatus) {
+        if (!java.util.Set.of("CLEAN", "QUARANTINED", "SCAN_FAILED").contains(nextStatus))
+            throw new IllegalArgumentException("Unsupported media scan status");
+        if ("QUARANTINED".equals(status) && "CLEAN".equals(nextStatus))
+            throw new IllegalStateException("Quarantined media requires a new scan before release");
+        status = nextStatus;
+    }
 }

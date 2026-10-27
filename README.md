@@ -57,7 +57,7 @@ Implemented:
 - Owner/admin team-member provisioning with allow-listed roles, same-tenant role updates, and session-revoking suspension/deactivation.
 - Tenant-scoped customers, channel identities, customer notes, tags, assignment, communication preferences, conversations, labels, audited internal notes, message delivery states, search, pagination, and retry idempotency.
 - Generic products, SKU, price, currency, availability, custom attributes, variants, and private media metadata.
-- Private local media storage with MIME/size limits, SHA-256, authenticated download, and `PENDING_SCAN` status.
+- Private local media storage with MIME/size limits, SHA-256, quarantine-first scan status, and download blocking until `CLEAN`.
 - Draft orders with server totals, product/SKU snapshots, payment-review state machine, audit events, and transactional outbox events with claim/retry/dead-letter lifecycle.
 - Mock invoice listing and deterministic simulated paid/failed/refunded states with idempotent callback inbox; no live payment calls.
 - Tenant-scoped privacy data-rights request tracking with idempotency, legal-hold blocking, status lifecycle, and audit evidence; destructive deletion executor remains disabled.
@@ -71,7 +71,7 @@ Still incomplete:
 
 - Official WhatsApp/Messenger OAuth, provider adapters, live webhooks, outbound workers, delivery reconciliation, and outage tests.
 - PostgreSQL RLS, full negative cross-tenant integration tests, MFA, password reset, invitation/revocation lifecycle, and support-access controls.
-- Malware scanning, quarantine, thumbnails, cloud object storage, signed URLs, lifecycle cleanup, and restore testing.
+- External malware scanning, thumbnails, cloud object storage, signed URLs, lifecycle cleanup, and restore testing.
 - Courier adapters, reviews, notifications, reporting, and full inventory reconciliation/stock-adjustment workflows.
 - Real AI provider adapter, retrieval, prompt-injection defenses, approval policy, limits, alerts, kill switch, and cost reconciliation.
 - Subscription ledger, AI usage finalization, dunning, refunds/reconciliation, and complete mock billing callbacks.

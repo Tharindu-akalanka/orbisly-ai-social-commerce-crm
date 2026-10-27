@@ -178,7 +178,7 @@ The eventual provider adapter should replace this service behind the same bounda
 
 ## Test private product media
 
-Product media is stored under the private `MEDIA_ROOT` directory (default `var/media`), never under the web static directory. Uploads are limited to 25 MB and currently allow JPEG, PNG, WebP, MP4, and PDF. Each upload is recorded as `PENDING_SCAN` with a SHA-256 digest; malware scanning and object-storage adapters remain production-hardening tasks.
+Product media is stored under the private `MEDIA_ROOT` directory (default `var/media`), never under the web static directory. Uploads are limited to 25 MB and currently allow JPEG, PNG, WebP, MP4, and PDF. Each upload is recorded as `PENDING_SCAN` with a SHA-256 digest and cannot be downloaded until marked `CLEAN`. Authorized reviewers or a future scanner can use `PATCH .../media/MEDIA_ID/scan-status` with `CLEAN`, `QUARANTINED`, or `SCAN_FAILED`; quarantined files cannot be directly released. Malware scanner and object-storage adapters remain production-hardening tasks.
 
 ```text
 curl -X POST http://localhost:8080/api/v1/catalog/products/PRODUCT_ID/media ^
