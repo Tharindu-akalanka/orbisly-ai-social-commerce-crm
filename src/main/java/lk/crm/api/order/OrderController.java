@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.data.domain.Page;
+import org.springframework.web.bind.annotation.RequestParam;
 
 @RestController
 @RequestMapping("/api/v1/orders")
@@ -24,6 +26,11 @@ public class OrderController {
     @PreAuthorize("hasAnyRole('TENANT_OWNER','ADMIN','SALES_AGENT')")
     public OrderResponse create(@Valid @RequestBody OrderRequest request) { return orderService.create(request); }
     @GetMapping public List<OrderResponse> list() { return orderService.list(); }
+    @GetMapping("/page")
+    public Page<OrderResponse> page(@RequestParam(defaultValue = "0") int page,
+                                    @RequestParam(defaultValue = "50") int size) {
+        return orderService.page(page, size);
+    }
     @PostMapping("/{orderId}/submit-payment-review")
     @PreAuthorize("hasAnyRole('TENANT_OWNER','ADMIN','SALES_AGENT')")
     public OrderResponse submitForPaymentReview(@PathVariable UUID orderId) { return orderService.submitForPaymentReview(orderId); }

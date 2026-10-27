@@ -3,6 +3,8 @@ package lk.crm.api.order;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -90,6 +92,15 @@ public class OrderService {
     public List<OrderResponse> list() {
         return orders.findAllByTenantIdOrderByCreatedAtDesc(tenantAccess.currentTenantId()).stream()
                 .map(order -> OrderResponse.from(order, items.findAllByOrderId(order.getId()))).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<OrderResponse> page(int page, int size) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.max(1, Math.min(size, 100));
+        UUID tenantId = tenantAccess.currentTenantId();
+        return orders.findAllByTenantId(tenantId, PageRequest.of(safePage, safeSize))
+                .map(order -> OrderResponse.from(order, items.findAllByOrderId(order.getId())));
     }
 
     @Transactional
