@@ -155,6 +155,8 @@ Order items may include an optional `variantId`. The API verifies that the varia
 
 Inventory adjustments use `POST /api/v1/inventory/adjust` with `productId`, optional `variantId`, non-zero `delta`, `reason`, and optional `referenceId`. The current balance cannot become negative, and each adjustment is recorded in the movement ledger. Order creation reserves tracked stock; payment rejection releases it; payment approval consumes the reservation; and approved refunds return it to stock. Reconciliation and operational stock-adjustment workflows still need production hardening.
 
+Read current tenant-scoped stock balances with `GET /api/v1/inventory/balances` or filter by product with `?productId=PRODUCT_ID`. Each balance exposes `onHand`, `reserved`, and derived `available` stock.
+
 Customer tags and assignment can be updated with `PATCH /api/v1/customers/CUSTOMER_ID` using `{ "tags": ["vip", "wholesale"], "assignedUserId": "USER_ID" }`. The assigned user must belong to the same tenant.
 
 The same update supports generic communication preferences, for example `{ "communicationPreferences": { "whatsappMarketing": false, "emailUpdates": true } }`. The API stores these as tenant-owned JSON metadata; provider-specific consent enforcement remains required before live channel activation.

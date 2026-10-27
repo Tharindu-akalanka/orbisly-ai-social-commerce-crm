@@ -14,6 +14,7 @@ class InventoryBalanceTest {
         balance.adjust(5);
 
         assertThat(balance.getOnHand()).isEqualTo(5);
+        assertThat(balance.getAvailable()).isEqualTo(5);
         assertThatThrownBy(() -> balance.adjust(-6))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThat(balance.getOnHand()).isEqualTo(5);
@@ -27,6 +28,7 @@ class InventoryBalanceTest {
         balance.reserve(4);
         assertThat(balance.getOnHand()).isEqualTo(10);
         assertThat(balance.getReserved()).isEqualTo(4);
+        assertThat(balance.getAvailable()).isEqualTo(6);
 
         balance.release(1);
         assertThat(balance.getReserved()).isEqualTo(3);
@@ -34,6 +36,7 @@ class InventoryBalanceTest {
         balance.consumeReserved(2);
         assertThat(balance.getOnHand()).isEqualTo(8);
         assertThat(balance.getReserved()).isEqualTo(1);
+        assertThat(balance.getAvailable()).isEqualTo(7);
     }
 
     @Test

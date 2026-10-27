@@ -51,5 +51,6 @@ public class InventoryBalance {
     public String getStockKey() { return stockKey; }
     public int getOnHand() { return onHand; }
     public int getReserved() { return reserved; }
+    public int getAvailable() { return onHand - reserved; }
     public Instant getUpdatedAt() { return updatedAt; }
 }

@@ -65,4 +65,14 @@ public class InventoryController {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
         return movements.findTop100ByTenantIdAndProductIdOrderByCreatedAtDesc(tenantId, productId);
     }
+
+    @GetMapping("/balances")
+    public List<InventoryBalance> balances(@RequestParam(required = false) UUID productId) {
+        UUID tenantId = tenantAccess.currentTenantId();
+        List<InventoryBalance> result = balances.findTop100ByTenantIdOrderByUpdatedAtDesc(tenantId);
+        if (productId == null) return result;
+        products.findById(productId).filter(product -> product.getTenantId().equals(tenantId))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+        return result.stream().filter(balance -> balance.getProductId().equals(productId)).toList();
+    }
 }

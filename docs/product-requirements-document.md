@@ -520,7 +520,7 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 
 | Task | Description | Priority | Depends on | Status |
 |---|---|---:|---|---|
-| D-001 | Implement products, variants, SKU, prices, currency, availability, and versioned order snapshots | P1 | C-003 | In progress — generic product/variant SKU, price, availability, stock-aware validation, variant price/SKU order snapshots, inventory movement ledger, and order reservation/release implemented; reconciliation and production stock operations pending |
+| D-001 | Implement products, variants, SKU, prices, currency, availability, and versioned order snapshots | P1 | C-003 | In progress — generic product/variant SKU, price, availability, stock-aware validation, variant price/SKU order snapshots, inventory movement ledger, order reservation/release, and tenant-scoped balance visibility implemented; reconciliation and production stock operations pending |
 | D-002 | Implement private media upload, validation, metadata, object storage, and signed URLs | P1 | B-005, C-003 | In progress — private local storage and authenticated download implemented; signed object-storage URLs pending |
 | D-003 | Add malware scanning, quarantine, size/type limits, thumbnails, and lifecycle cleanup | P1 | D-002 | In progress — quarantine-first scan status lifecycle and download blocking implemented; external malware scanner, thumbnails, and lifecycle cleanup pending |
 | D-004 | Add catalog and media tenant-isolation tests | P1 | D-001, D-003 | In progress — storage validation tests added; cross-tenant integration coverage pending |
