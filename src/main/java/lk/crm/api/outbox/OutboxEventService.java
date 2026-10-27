@@ -36,4 +36,18 @@ public class OutboxEventService {
         event.markFailure(error, MAX_ATTEMPTS);
         events.save(event);
     }
+
+    public int dispatchBatch(int limit, OutboxEventHandler handler) {
+        int processed = 0;
+        for (OutboxEvent event : claimBatch(limit)) {
+            try {
+                handler.publish(event);
+                markPublished(event.getId());
+            } catch (Exception exception) {
+                markFailed(event.getId(), exception.getMessage());
+            }
+            processed++;
+        }
+        return processed;
+    }
 }
