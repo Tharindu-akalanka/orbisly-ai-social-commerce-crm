@@ -125,7 +125,7 @@ curl -X POST http://localhost:8080/api/v1/auth/refresh -H "Authorization: Bearer
 curl -X POST http://localhost:8080/api/v1/auth/logout -H "Authorization: Bearer YOUR_TOKEN"
 ```
 
-Billing is still mock-only. Owners/admins can list invoices with `GET /api/v1/billing/invoices` and simulate a test state with `POST /api/v1/billing/invoices/INVOICE_ID/simulate` and body `{"status":"SIMULATED_PAID","providerEventId":"test-event-1"}`. Allowed states are `SIMULATED_PAID`, `SIMULATED_FAILED`, and `SIMULATED_REFUNDED`; repeated delivery of the same tenant-scoped `providerEventId` is idempotent, and refunds require a simulated paid invoice. No card or live provider request is made.
+Billing is still mock-only. Owners/admins can list invoices with `GET /api/v1/billing/invoices`, create the current tenant's idempotent `LKR 2,000.00` platform invoice with `POST /api/v1/billing/invoices/monthly`, and simulate a test state with `POST /api/v1/billing/invoices/INVOICE_ID/simulate` and body `{"status":"SIMULATED_PAID","providerEventId":"test-event-1"}`. Allowed states are `SIMULATED_PAID`, `SIMULATED_FAILED`, and `SIMULATED_REFUNDED`; repeated delivery of the same tenant-scoped `providerEventId` is idempotent, and refunds require a simulated paid invoice. No card or live provider request is made.
 
 Payment-review order transitions are also mock/manual only. Use `POST /api/v1/orders/ORDER_ID/payment-action/APPROVE`, `REJECT`, `REQUEST_REFUND`, or `APPROVE_REFUND` with an optional `{"reason":"..."}` body. Invalid transitions return `409`; each valid action creates an audit event and outbox event without charging or refunding a card.
 

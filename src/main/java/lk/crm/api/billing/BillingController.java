@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import lk.crm.api.tenant.TenantAccessService;
@@ -35,6 +36,16 @@ public class BillingController {
     @GetMapping
     public List<BillingInvoice> list() {
         return invoices.findAllByTenantIdOrderByCreatedAtDesc(tenantAccess.currentTenantId());
+    }
+
+    @PostMapping("/monthly")
+    @ResponseStatus(HttpStatus.CREATED)
+    public BillingInvoice createMonthlyInvoice() {
+        UUID tenantId = tenantAccess.currentTenantId();
+        BillingInvoice invoice = billing.createMonthlyPlatformInvoice(tenantId);
+        auditEvents.record(tenantId, "MOCK_MONTHLY_INVOICE_CREATED", "BILLING_INVOICE", invoice.getId(),
+                "{\"billingPeriod\":\"" + invoice.getBillingPeriod() + "\",\"amount\":\"" + invoice.getAmount() + "\"}");
+        return invoice;
     }
 
     @PostMapping("/{invoiceId}/simulate")

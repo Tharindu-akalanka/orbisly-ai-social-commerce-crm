@@ -71,5 +71,20 @@ class MockBillingServiceTest {
         org.mockito.Mockito.verify(repository, Mockito.never()).save(any(BillingInvoice.class));
         org.mockito.Mockito.verify(events, Mockito.never()).save(any(BillingEvent.class));
     }
+
+    @Test
+    void createsOnlyOneMonthlyPlatformInvoiceForTheCurrentPeriod() {
+        BillingInvoiceRepository repository = Mockito.mock(BillingInvoiceRepository.class);
+        BillingEventRepository events = Mockito.mock(BillingEventRepository.class);
+        UUID tenantId = UUID.randomUUID();
+        when(repository.findByTenantIdAndInvoiceTypeAndBillingPeriod(Mockito.eq(tenantId), Mockito.eq("PLATFORM_MONTHLY"), Mockito.anyString()))
+                .thenReturn(Optional.empty());
+        when(repository.save(any(BillingInvoice.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        BillingInvoice first = new MockBillingService(false, repository, events, metrics()).createMonthlyPlatformInvoice(tenantId);
+        assertThat(first.getAmount()).isEqualByComparingTo("2000.00");
+        assertThat(first.getInvoiceType()).isEqualTo("PLATFORM_MONTHLY");
+        assertThat(first.getBillingPeriod()).hasSize(7);
+    }
     private static CrmMetrics metrics() { return new CrmMetrics(new SimpleMeterRegistry()); }
 }

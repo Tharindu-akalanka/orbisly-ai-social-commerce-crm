@@ -3,6 +3,8 @@ package lk.crm.api.billing;
 import java.math.BigDecimal;
 import java.util.UUID;
 import java.util.Set;
+import java.time.YearMonth;
+import java.time.ZoneOffset;
 import org.springframework.transaction.annotation.Transactional;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -48,6 +50,14 @@ public class MockBillingService {
                 invoice.getCurrency(),
                 invoice.getStatus()
         );
+    }
+
+    public BillingInvoice createMonthlyPlatformInvoice(UUID tenantId) {
+        if (liveEnabled) throw new IllegalStateException("Live payment gateway is disabled for this build phase");
+        String period = YearMonth.now(ZoneOffset.UTC).toString();
+        return invoiceRepository.findByTenantIdAndInvoiceTypeAndBillingPeriod(tenantId, "PLATFORM_MONTHLY", period)
+                .orElseGet(() -> invoiceRepository.save(new BillingInvoice(tenantId, "PLATFORM_MONTHLY",
+                        new BigDecimal("2000.00"), "LKR", "MOCK", period)));
     }
 
     @Transactional

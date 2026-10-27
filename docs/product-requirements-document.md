@@ -593,7 +593,7 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 | J-010 | Implement next-cycle invoice containing next base-plan charge plus previous-period AI usage | P1 | J-007, J-009 | Ready |
 | J-011 | Implement payment retries, grace period, dunning, failed-payment UX, credits, refunds, and dispute status | P1 | J-005, J-010 | Ready — simulated payment only |
 | J-012 | Add billing ledger reconciliation, duplicate-charge tests, provider webhook replay tests, and invoice calculation tests | P0 | J-005, J-010 | Ready — mock provider first |
-| J-013 | Build a deterministic mock payment provider with fake cards, simulated callbacks, test invoices, failure/retry/refund flows, and a feature flag that prevents live charges | P0 | J-005, J-010 | In progress — mock invoice listing, simulated paid/failed/refunded state validation, tenant-scoped idempotent billing event inbox, and live-charge guard implemented; full retry ledger pending |
+| J-013 | Build a deterministic mock payment provider with fake cards, simulated callbacks, test invoices, failure/retry/refund flows, and a feature flag that prevents live charges | P0 | J-005, J-010 | In progress — mock invoice listing, idempotent monthly LKR 2,000 platform invoice, simulated paid/failed/refunded state validation, tenant-scoped idempotent billing event inbox, and live-charge guard implemented; full retry ledger pending |
 
 ### Epic K — Mobile applications
 

@@ -9,4 +9,5 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface BillingInvoiceRepository extends JpaRepository<BillingInvoice, UUID> {
     List<BillingInvoice> findAllByTenantIdOrderByCreatedAtDesc(UUID tenantId);
     Optional<BillingInvoice> findByIdAndTenantId(UUID id, UUID tenantId);
+    Optional<BillingInvoice> findByTenantIdAndInvoiceTypeAndBillingPeriod(UUID tenantId, String invoiceType, String billingPeriod);
 }

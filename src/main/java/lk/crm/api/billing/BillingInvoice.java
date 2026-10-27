@@ -36,6 +36,8 @@ public class BillingInvoice {
 
     @Column(name = "payment_mode", nullable = false, length = 16)
     private String paymentMode;
+    @Column(name = "billing_period", length = 7)
+    private String billingPeriod;
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
@@ -44,6 +46,10 @@ public class BillingInvoice {
     }
 
     public BillingInvoice(UUID tenantId, String invoiceType, BigDecimal amount, String currency, String paymentMode) {
+        this(tenantId, invoiceType, amount, currency, paymentMode, null);
+    }
+
+    public BillingInvoice(UUID tenantId, String invoiceType, BigDecimal amount, String currency, String paymentMode, String billingPeriod) {
         this.id = UUID.randomUUID();
         this.tenantId = tenantId;
         this.invoiceNumber = "SIM-" + this.id.toString().substring(0, 12).toUpperCase();
@@ -52,6 +58,7 @@ public class BillingInvoice {
         this.currency = currency;
         this.status = "SIMULATED_PENDING";
         this.paymentMode = paymentMode;
+        this.billingPeriod = billingPeriod;
         this.createdAt = Instant.now();
     }
 
@@ -79,6 +86,7 @@ public class BillingInvoice {
     }
 
     public String getPaymentMode() { return paymentMode; }
+    public String getBillingPeriod() { return billingPeriod; }
     public void simulateStatus(String nextStatus) {
         if (!java.util.Set.of("SIMULATED_PAID", "SIMULATED_FAILED", "SIMULATED_REFUNDED").contains(nextStatus))
             throw new IllegalArgumentException("Unsupported simulated payment status");
