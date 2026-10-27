@@ -149,6 +149,8 @@ Inventory adjustments use `POST /api/v1/inventory/adjust` with `productId`, opti
 
 Customer tags and assignment can be updated with `PATCH /api/v1/customers/CUSTOMER_ID` using `{ "tags": ["vip", "wholesale"], "assignedUserId": "USER_ID" }`. The assigned user must belong to the same tenant.
 
+The same update supports generic communication preferences, for example `{ "communicationPreferences": { "whatsappMarketing": false, "emailUpdates": true } }`. The API stores these as tenant-owned JSON metadata; provider-specific consent enforcement remains required before live channel activation.
+
 ```text
 curl -X POST http://localhost:8080/api/v1/ai/preview ^
   -H "Authorization: Bearer YOUR_TOKEN" ^

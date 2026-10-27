@@ -22,6 +22,7 @@ public class Customer {
     @Column(nullable = false, length = 32) private String status;
     @JdbcTypeCode(SqlTypes.JSON) @Column(nullable = false, columnDefinition = "jsonb") private String tags;
     @Column(name = "assigned_user_id") private UUID assignedUserId;
+    @JdbcTypeCode(SqlTypes.JSON) @Column(name = "communication_preferences", nullable = false, columnDefinition = "jsonb") private String communicationPreferences;
     @Column(name = "created_at", nullable = false) private Instant createdAt;
 
     protected Customer() { }
@@ -30,10 +31,14 @@ public class Customer {
         this.email = email; this.phone = phone; this.preferredLanguage = preferredLanguage;
         this.status = "ACTIVE"; this.createdAt = Instant.now();
         this.tags = "[]";
+        this.communicationPreferences = "{}";
     }
     public void updateOrganization(String tags, UUID assignedUserId) {
         this.tags = tags == null || tags.isBlank() ? "[]" : tags;
         this.assignedUserId = assignedUserId;
+    }
+    public void updateCommunicationPreferences(String preferences) {
+        this.communicationPreferences = preferences == null || preferences.isBlank() ? "{}" : preferences;
     }
     public UUID getId() { return id; }
     public UUID getTenantId() { return tenantId; }
@@ -45,4 +50,5 @@ public class Customer {
     public Instant getCreatedAt() { return createdAt; }
     public String getTags() { return tags; }
     public UUID getAssignedUserId() { return assignedUserId; }
+    public String getCommunicationPreferences() { return communicationPreferences; }
 }

@@ -70,6 +70,9 @@ public class CustomerController {
         try {
             String tags = request.tags() == null ? customer.getTags() : objectMapper.writeValueAsString(request.tags());
             customer.updateOrganization(tags, request.assignedUserId());
+            if (request.communicationPreferences() != null) {
+                customer.updateCommunicationPreferences(objectMapper.writeValueAsString(request.communicationPreferences()));
+            }
             return customers.save(customer);
         } catch (java.io.IOException e) {
             throw new org.springframework.web.server.ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid customer tags");

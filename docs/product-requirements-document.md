@@ -529,7 +529,7 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 
 | Task | Description | Priority | Depends on | Status |
 |---|---|---:|---|---|
-| E-001 | Implement customers, channel identities, preferences, tags, notes, and assignment | P1 | C-003 | In progress — tenant-scoped channel identities, notes, tags, and same-tenant assignment implemented; communication preferences pending |
+| E-001 | Implement customers, channel identities, preferences, tags, notes, and assignment | P1 | C-003 | In progress — tenant-scoped channel identities, notes, tags, same-tenant assignment, and generic communication preferences implemented; live consent enforcement pending |
 | E-002 | Implement conversations, messages, attachments, labels, internal notes, and status | P1 | E-001, D-002 | In progress — generic message history, attachment metadata, delivery state, and external-message idempotency implemented; provider adapters and labels/notes pending |
 | E-003 | Implement idempotency records, pagination, search, and conversation audit history | P1 | E-002 | In progress — message/webhook idempotency, tenant-scoped search, capped results, and customer/product/conversation pagination implemented; conversation-specific search and deeper audit views pending |
 
