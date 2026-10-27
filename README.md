@@ -64,6 +64,7 @@ Implemented:
 - Provider-neutral channel connection records and secret-manager references; no live WhatsApp/Messenger connection.
 - Authenticated test webhook inbox, duplicate-event protection, and HMAC-SHA256 verifier for future provider ingress.
 - Request correlation IDs (`X-Request-Id`), restrictive security headers, and immutable audit records for key mutations.
+- Consistent JSON API error responses with validation field details, safe request IDs, and no unexpected internal error disclosure.
 
 Still incomplete:
 

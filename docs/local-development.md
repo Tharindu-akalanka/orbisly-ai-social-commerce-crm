@@ -133,6 +133,8 @@ The backend includes a provider-neutral HMAC-SHA256 verifier for future signed w
 
 Each API response now includes an `X-Request-Id` correlation ID. A safe incoming ID is preserved; unsafe or missing IDs are replaced with a generated UUID and placed in the logging MDC as `requestId`. The API also sends restrictive CSP, frame, and referrer headers.
 
+API failures use a consistent JSON envelope with `timestamp`, `status`, `error`, `message`, `requestId`, and `fieldErrors`. Unexpected server exceptions return a generic message; internal stack traces are not sent to clients.
+
 Tenant-scoped search endpoints are available at `GET /api/v1/customers/search?q=...` and `GET /api/v1/catalog/products/search?q=...`. Both cap results at 50 records and apply the tenant filter in the repository query.
 
 Paginated views are available at `/api/v1/customers/page`, `/api/v1/catalog/products/page`, and `/api/v1/conversations/page` with `page` and `size` parameters. Page size is capped at 100.
