@@ -76,6 +76,8 @@ Still incomplete:
 - Python image-matching service, Android/iOS clients, and fully connected web application.
 - CI/SAST/dependency/secret scans, infrastructure as code, production deployment, backups/PITR, disaster recovery, load tests, and independent security review.
 
+GitHub Actions CI is now defined at `.github/workflows/ci.yml`. It runs Maven tests on pushes and pull requests, verifies the mock/live-payment safety flags, and reviews dependency changes on pull requests. SAST, secret scanning, integration services, and deployment gates remain future CI work.
+
 ## Architecture
 
 ```text
