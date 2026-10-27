@@ -16,7 +16,7 @@ class AiTenantControlTest {
         UUID tenantId = UUID.randomUUID();
         AiTenantControlRepository controls = mock(AiTenantControlRepository.class);
         AiUsageEventRepository usage = mock(AiUsageEventRepository.class);
-        when(controls.findByTenantId(tenantId)).thenReturn(Optional.of(new AiTenantControl(tenantId, true, true, 0)));
+        when(controls.findByTenantIdForUpdate(tenantId)).thenReturn(Optional.of(new AiTenantControl(tenantId, true, true, 0)));
 
         assertThatThrownBy(() -> new AiTenantControlService(controls, usage).enforce(tenantId, 1))
                 .isInstanceOf(ResponseStatusException.class)
@@ -28,7 +28,7 @@ class AiTenantControlTest {
         UUID tenantId = UUID.randomUUID();
         AiTenantControlRepository controls = mock(AiTenantControlRepository.class);
         AiUsageEventRepository usage = mock(AiUsageEventRepository.class);
-        when(controls.findByTenantId(tenantId)).thenReturn(Optional.of(new AiTenantControl(tenantId, true, false, 10)));
+        when(controls.findByTenantIdForUpdate(tenantId)).thenReturn(Optional.of(new AiTenantControl(tenantId, true, false, 10)));
         when(usage.sumUnitsSince(org.mockito.ArgumentMatchers.eq(tenantId), org.mockito.ArgumentMatchers.any())).thenReturn(8L);
 
         assertThatThrownBy(() -> new AiTenantControlService(controls, usage).enforce(tenantId, 3))

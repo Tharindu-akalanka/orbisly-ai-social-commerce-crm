@@ -3,6 +3,7 @@ package lk.crm.api.ai;
 import java.util.Locale;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import lk.crm.api.business.BusinessProfile;
 import lk.crm.api.business.BusinessProfileRepository;
@@ -29,6 +30,7 @@ public class MockAiAssistantService {
         this.versionRepository = versionRepository; this.usageEvents = usageEvents; this.knowledgeFacts = knowledgeFacts; this.aiControls = aiControls;
     }
 
+    @Transactional
     public AiPreviewResponse preview(AiPreviewRequest request) {
         var tenantId = tenantAccessService.currentTenantId();
         BusinessProfile profile = businessProfileRepository.findByTenantId(tenantId).orElse(null);

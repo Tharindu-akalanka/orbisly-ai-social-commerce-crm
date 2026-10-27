@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -22,8 +23,10 @@ public class AiTenantControlService {
         return controls.findByTenantId(tenantId).orElseGet(() -> new AiTenantControl(tenantId, true, false, 0));
     }
 
+    @Transactional
     public void enforce(UUID tenantId, long requestedUnits) {
-        AiTenantControl control = getOrDefault(tenantId);
+        AiTenantControl control = controls.findByTenantIdForUpdate(tenantId)
+                .orElseGet(() -> new AiTenantControl(tenantId, true, false, 0));
         if (!control.isEnabled() || control.isKillSwitch())
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "AI features are temporarily disabled for this tenant");
         long limit = control.getMonthlyUnitLimit();
