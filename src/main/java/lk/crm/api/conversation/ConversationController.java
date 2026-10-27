@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lk.crm.api.customer.CustomerRepository;
 import lk.crm.api.tenant.TenantAccessService;
@@ -18,6 +20,9 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import lk.crm.api.audit.AuditEventService;
 
 @RestController
 @RequestMapping("/api/v1/conversations")
@@ -25,9 +30,13 @@ public class ConversationController {
     private final ConversationRepository conversations;
     private final CustomerRepository customers;
     private final TenantAccessService tenantAccess;
+    private final ObjectMapper objectMapper;
+    private final AuditEventService auditEvents;
 
-    public ConversationController(ConversationRepository conversations, CustomerRepository customers, TenantAccessService tenantAccess) {
+    public ConversationController(ConversationRepository conversations, CustomerRepository customers, TenantAccessService tenantAccess,
+                                  ObjectMapper objectMapper, AuditEventService auditEvents) {
         this.conversations = conversations; this.customers = customers; this.tenantAccess = tenantAccess;
+        this.objectMapper = objectMapper; this.auditEvents = auditEvents;
     }
 
     @GetMapping
@@ -49,5 +58,21 @@ public class ConversationController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Customer not found in this tenant");
         }
         return conversations.save(new Conversation(tenantId, request.customerId(), request.channel()));
+    }
+
+    @PatchMapping("/{conversationId}")
+    public Conversation updateLabels(@PathVariable UUID conversationId, @Valid @RequestBody ConversationUpdateRequest request) {
+        UUID tenantId = tenantAccess.currentTenantId();
+        Conversation conversation = conversations.findByIdAndTenantId(conversationId, tenantId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conversation not found"));
+        try {
+            conversation.updateLabels(objectMapper.writeValueAsString(request.labels() == null ? List.of() : request.labels()));
+        } catch (JsonProcessingException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Labels could not be encoded", exception);
+        }
+        Conversation saved = conversations.save(conversation);
+        auditEvents.record(tenantId, "CONVERSATION_LABELS_UPDATED", "CONVERSATION", conversationId,
+                "{\"labels\":" + saved.getLabels() + "}");
+        return saved;
     }
 }

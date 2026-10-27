@@ -159,6 +159,8 @@ Customer tags and assignment can be updated with `PATCH /api/v1/customers/CUSTOM
 
 The same update supports generic communication preferences, for example `{ "communicationPreferences": { "whatsappMarketing": false, "emailUpdates": true } }`. The API stores these as tenant-owned JSON metadata; provider-specific consent enforcement remains required before live channel activation.
 
+Conversations support tenant-configurable labels with `PATCH /api/v1/conversations/CONVERSATION_ID` and body `{ "labels": ["priority", "needs_review"] }`. Internal operator notes use `GET/POST /api/v1/conversations/CONVERSATION_ID/notes`; notes are tenant-scoped and creation is audited. These are generic CRM annotations, not a fixed denim or other industry workflow.
+
 ```text
 curl -X POST http://localhost:8080/api/v1/ai/preview ^
   -H "Authorization: Bearer YOUR_TOKEN" ^
