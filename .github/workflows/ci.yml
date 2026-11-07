@@ -34,7 +34,7 @@ jobs:
       CRM_PG_MIGRATION_PASSWORD: change-me-for-local-only
     steps:
       - name: Check out source
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
