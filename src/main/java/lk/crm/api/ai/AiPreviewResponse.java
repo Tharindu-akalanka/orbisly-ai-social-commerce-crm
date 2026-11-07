@@ -1,6 +1,8 @@
 package lk.crm.api.ai;
 
+import java.util.List;
 import java.util.UUID;
+import lk.crm.api.knowledge.BusinessProductKnowledgeContext;
 
 public record AiPreviewResponse(
         String mode,
@@ -14,5 +16,6 @@ public record AiPreviewResponse(
         long estimatedCostMinor,
         String knowledgeVersion,
         UUID usageEventId,
-        int sourceFactCount) {
-}
+        int sourceFactCount,
+        List<AiSourceFact> sourceFacts,
+        BusinessProductKnowledgeContext productContext) {}

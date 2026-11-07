@@ -4,6 +4,8 @@
 
 The backend registration slice uses PostgreSQL and Flyway migrations. Payment is simulated. No OnePay endpoint, live card form, or real charge is enabled.
 
+The GitHub Actions test job starts PostgreSQL 16 and runs database-backed security tests after applying all Flyway migrations. To run those tests locally, start the PostgreSQL service and set `CRM_PG_TEST_URL`, `CRM_PG_MIGRATION_USER`, and `CRM_PG_MIGRATION_PASSWORD` before `mvn test`; without `CRM_PG_TEST_URL`, PostgreSQL integration tests are skipped while unit tests still run.
+
 ## Start PostgreSQL
 
 From `D:\Development\CRM`:
@@ -12,6 +14,8 @@ From `D:\Development\CRM`:
 docker compose up -d postgres
 ```
 
+The compose stack creates a non-superuser `crm_app` role for API traffic and keeps `crm` as the local migration role. Tenant row-level security is applied by migration V41; the API role must remain `NOSUPERUSER` and `NOBYPASSRLS`. Existing PostgreSQL volumes are not reinitialized by Docker, so after updating the compose service, run `docker compose exec postgres /docker-entrypoint-initdb.d/10-app-role.sh` once to create/grant the application role and then restart the API. Do not delete the volume to apply this change; preserve its data and back it up first. `app_users` is also protected: login lookups temporarily scope access to one email, and bearer-session validation scopes access to the user ID from the validated session. Authenticated API requests use their resolved tenant context.
+
 ## Run the API
 
 Maven is required:
@@ -19,6 +23,16 @@ Maven is required:
 ```text
 mvn spring-boot:run
 ```
+
+The responsive web client is served by the same origin at `http://localhost:8080/`. It supports workspace registration, sign-in, tenant-scoped paginated lists, customer/product/draft-order creation, internal conversation message records, and manual payment review. A saved outbound message is not delivered to WhatsApp or Messenger; no channel provider is connected. Browser bearer tokens stay in memory, rotate on 401, and clear on sign-out or page reload. Incorrect email/password and inactive-account failures return the same generic response.
+
+Run the browser API-client unit tests with Node.js:
+
+```text
+node --test web/api.test.mjs
+```
+
+The registration fee appears as a simulated `LKR 2,500` invoice. The web form does not collect card details or make real charges.
 
 ## Test registration
 
@@ -50,7 +64,9 @@ curl -X POST http://localhost:8080/api/v1/orders/ORDER_ID/submit-payment-review 
 
 This does not charge a card and does not call OnePay.
 
-Order creation also writes an `ORDER_CREATED` event to the transactional outbox in the same database transaction. Events now support `PENDING` -> `PROCESSING` -> `PUBLISHED`, with bounded exponential retry backoff, stale-worker lease recovery, and `DEAD_LETTER` after the configured attempt limit. `OutboxEventService.claimBatch(...)`, `dispatchBatch(...)`, `markPublished(...)`, and `markFailed(...)` provide the worker integration boundary; a real broker/provider publisher and consumer inbox are intentionally still pending, so no live external delivery occurs locally.
+Order creation also writes an `ORDER_CREATED` event to the transactional outbox in the same database transaction. Events support `PENDING` -> `PROCESSING` -> `PUBLISHED`, bounded exponential retry backoff, stale-worker lease recovery, and `DEAD_LETTER` after the configured attempt limit. The scheduled `OutboxWorker` is disabled by default. To enable polling, set `OUTBOX_WORKER_ENABLED=true` and provide an `OutboxEventHandler` bean; polling rotates its starting tenant between cycles and scopes each claim/ack transaction to that tenant's PostgreSQL RLS context. A real broker/provider publisher is not included, so enabling the worker without an application-supplied handler is a configuration error.
+
+Internal event consumers can use `ConsumerInboxService.processOnce(tenantId, eventId, eventType, payload, handler)` to apply a database-only effect once for each tenant/event pair. The inbox receipt and handler's database writes commit in one transaction; failures roll both back so redelivery can retry, and replays with the same event ID but different type/payload are rejected. The consumer must run after setting the PostgreSQL tenant context. Do not call remote services inside the handler; write an outbox record in the same transaction for any external effect. This provides at-least-once delivery with idempotent database application, not exactly-once network delivery. CI integration tests verify tenant isolation, duplicate-event concurrency, and audit immutability. Broker integration remains pending.
 
 Sensitive order and message changes also create immutable tenant-scoped records in `audit_events`, including the actor ID when the request is authenticated. Audit records are not used as a replacement for application state or payment records.
 
@@ -137,7 +153,7 @@ The preview is deliberately mock-only. It detects Sinhala, Tamil, or English, re
 
 Owners/admins can finalize a billing period once with `POST /api/v1/ai/usage/finalize/YYYY-MM`. The resulting immutable record is tenant-scoped and idempotent; mock cost is currently zero until an approved AI unit price is configured. A monthly invoice exposes separate line items through `GET /api/v1/billing/invoices/INVOICE_ID/lines`: `BASE_SUBSCRIPTION` and, when finalized usage exists, `AI_USAGE`.
 
-Add a generic business fact with `POST /api/v1/business-knowledge/facts` using `{ "category": "FAQ", "factKey": "returns", "factValue": "...", "language": "en" }`. Facts can be listed with `GET` or archived with `POST /api/v1/business-knowledge/facts/FACT_ID/archive`. The mock preview reports how many active tenant facts were available as source context.
+Add a global business fact with `POST /api/v1/business-knowledge/facts` using `{ "category": "FAQ", "factKey": "returns", "factValue": "...", "language": "en" }`, or link it to a product by including `productId`. Retrieve active global and matching product facts with `GET /api/v1/business-knowledge/facts/relevant?productId=PRODUCT_ID&language=si&query=size&limit=25`; only products in the authenticated tenant are accepted. English facts are included as fallback for another requested language. `GET /api/v1/business-knowledge/facts/products/PRODUCT_ID/context?language=si` returns the current catalog price, product/variant availability, tracked available quantities, attributes, and relevant business facts in one tenant-scoped response. Facts can be listed or archived with `POST /api/v1/business-knowledge/facts/FACT_ID/archive`. The test-mode AI preview accepts an optional `productId` and returns the current catalog context and active facts as explicit sources; it does not call an external AI provider.
 
 Channel connections currently store only a provider account ID and a secret-manager reference. Owners/admins can create a test-mode connection with `POST /api/v1/channel-connections` and rotate its reference/update status with `PATCH /api/v1/channel-connections/CONNECTION_ID`; `liveEnabled` remains false and no provider API call is made. Never send a raw WhatsApp/Messenger token in `credentialReference`.
 

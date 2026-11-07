@@ -14,19 +14,54 @@ jobs:
     name: Build and test
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: crm
+          POSTGRES_USER: crm
+          POSTGRES_PASSWORD: change-me-for-local-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U crm -d crm"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      CRM_PG_TEST_URL: jdbc:postgresql://localhost:5432/crm
+      CRM_PG_MIGRATION_USER: crm
+      CRM_PG_MIGRATION_PASSWORD: change-me-for-local-only
     steps:
       - name: Check out source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
           cache: maven
 
-      - name: Run Maven tests
-        run: mvn --batch-mode --no-transfer-progress test
+      - name: Check Java formatting
+        shell: bash
+        env:
+          SPOTLESS_RATCHET_FROM: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          base="$SPOTLESS_RATCHET_FROM"
+          if [[ "$base" =~ ^0+$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+            base="HEAD^"
+          fi
+          mvn --batch-mode --no-transfer-progress "-Dspotless.ratchetFrom=$base" spotless:check
+
+      - name: Test and build the application artifact
+        run: mvn --batch-mode --no-transfer-progress verify
+
+      - name: Verify packaged application artifact
+        shell: bash
+        run: test -n "$(find target -maxdepth 1 -type f -name 'crm-api-*.jar' -print -quit)"
 
       - name: Verify no live payment integration is enabled
         shell: bash
@@ -43,4 +78,4 @@ jobs:
       pull-requests: write
     steps:
       - name: Review dependency changes
-        uses: actions/dependency-review-action@v4
+        uses: actions/dependency-review-action@v5

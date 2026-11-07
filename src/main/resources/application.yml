@@ -3,14 +3,16 @@ spring:
     name: crm-api
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/crm}
-    username: ${DB_USERNAME:crm}
-    password: ${DB_PASSWORD:crm}
+    username: ${DB_USERNAME:crm_app}
+    password: ${DB_PASSWORD:local-app-password-change-me}
   jpa:
     open-in-view: false
     hibernate:
       ddl-auto: validate
   flyway:
-    enabled: true
+    enabled: ${FLYWAY_ENABLED:true}
+    user: ${DB_MIGRATION_USERNAME:crm}
+    password: ${DB_MIGRATION_PASSWORD:change-me-for-local-only}
   servlet:
     multipart:
       max-file-size: ${MEDIA_MAX_FILE_SIZE:25MB}
@@ -30,6 +32,17 @@ management:
         enabled: true
 
 crm:
+  fulfillment:
+    follow-up-enabled: ${DELIVERY_FOLLOW_UP_ENABLED:false}
+  ai:
+    provider: ${AI_PROVIDER:guided}
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      model: ${GEMINI_MODEL:gemini-2.5-flash}
+  outbox:
+    worker-enabled: ${OUTBOX_WORKER_ENABLED:false}
+    poll-interval-ms: ${OUTBOX_POLL_INTERVAL_MS:1000}
+    batch-size: ${OUTBOX_BATCH_SIZE:10}
   media:
     root: ${MEDIA_ROOT:var/media}
   payment:

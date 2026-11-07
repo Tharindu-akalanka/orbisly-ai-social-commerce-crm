@@ -1,11 +1,10 @@
 package lk.crm.api.knowledge;
 
+import jakarta.validation.Valid;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-
-import jakarta.validation.Valid;
-
+import lk.crm.api.tenant.TenantAccessService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -17,16 +16,20 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import lk.crm.api.tenant.TenantAccessService;
-
 @RestController
 @RequestMapping("/api/v1/business-knowledge/facts")
 public class BusinessKnowledgeFactController {
     private final TenantAccessService tenantAccess;
     private final BusinessKnowledgeFactRepository facts;
+    private final BusinessKnowledgeFactService knowledge;
 
-    public BusinessKnowledgeFactController(TenantAccessService tenantAccess, BusinessKnowledgeFactRepository facts) {
-        this.tenantAccess = tenantAccess; this.facts = facts;
+    public BusinessKnowledgeFactController(
+            TenantAccessService tenantAccess,
+            BusinessKnowledgeFactRepository facts,
+            BusinessKnowledgeFactService knowledge) {
+        this.tenantAccess = tenantAccess;
+        this.facts = facts;
+        this.knowledge = knowledge;
     }
 
     @GetMapping
@@ -34,12 +37,36 @@ public class BusinessKnowledgeFactController {
         return facts.findAllByTenantIdOrderByUpdatedAtDesc(tenantAccess.currentTenantId());
     }
 
+    @GetMapping("/relevant")
+    public java.util.List<BusinessKnowledgeFact> relevant(
+            @org.springframework.web.bind.annotation.RequestParam(required = false) UUID productId,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "en") String language,
+            @org.springframework.web.bind.annotation.RequestParam(required = false)
+                    @jakarta.validation.constraints.Size(max = 160)
+                    String query,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "25") int limit) {
+        return knowledge.relevant(tenantAccess.currentTenantId(), productId, language, query, limit);
+    }
+
+    @GetMapping("/products/{productId}/context")
+    public BusinessProductKnowledgeContext productContext(
+            @PathVariable UUID productId,
+            @org.springframework.web.bind.annotation.RequestParam(defaultValue = "en") String language) {
+        return knowledge.productContext(tenantAccess.currentTenantId(), productId, language);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAnyRole('TENANT_OWNER','ADMIN')")
     public BusinessKnowledgeFact create(@Valid @RequestBody BusinessKnowledgeFactRequest request) {
-        return facts.save(new BusinessKnowledgeFact(tenantAccess.currentTenantId(),
-                request.category().toUpperCase(Locale.ROOT), request.factKey(), request.factValue(),
+        UUID tenantId = tenantAccess.currentTenantId();
+        knowledge.validateProduct(tenantId, request.productId());
+        return facts.save(new BusinessKnowledgeFact(
+                tenantId,
+                request.productId(),
+                request.category().toUpperCase(Locale.ROOT),
+                request.factKey(),
+                request.factValue(),
                 request.language().toLowerCase(Locale.ROOT)));
     }
 

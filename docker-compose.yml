@@ -6,11 +6,13 @@ services:
     environment:
       POSTGRES_DB: crm
       POSTGRES_USER: crm
-      POSTGRES_PASSWORD: change-me-for-local-only
+      POSTGRES_PASSWORD: ${DB_MIGRATION_PASSWORD:-change-me-for-local-only}
+      POSTGRES_APP_PASSWORD: ${DB_PASSWORD:-local-app-password-change-me}
     ports:
       - "5432:5432"
     volumes:
       - crm-postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
       interval: 5s

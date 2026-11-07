@@ -1,7 +1,6 @@
 package lk.crm.api.ai;
 
 import jakarta.validation.Valid;
-
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -10,9 +9,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/ai")
 public class AiPreviewController {
-    private final MockAiAssistantService assistantService;
+    private final AiReplyService assistantService;
 
-    public AiPreviewController(MockAiAssistantService assistantService) {
+    public AiPreviewController(AiReplyService assistantService) {
         this.assistantService = assistantService;
     }
 

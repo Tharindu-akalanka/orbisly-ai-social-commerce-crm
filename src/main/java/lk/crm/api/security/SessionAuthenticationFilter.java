@@ -1,25 +1,24 @@
 package lk.crm.api.security;
 
-import java.io.IOException;
-import java.time.Instant;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-
+import java.io.IOException;
+import java.time.Instant;
+import lk.crm.api.tenant.AuthenticatedTenant;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
-import lk.crm.api.tenant.AppUserRepository;
 
 public class SessionAuthenticationFilter extends OncePerRequestFilter {
     private final SessionTokenRepository sessions;
-    private final AppUserRepository users;
+    private final AuthenticatedUserLookup users;
 
-    public SessionAuthenticationFilter(SessionTokenRepository sessions, AppUserRepository users) {
-        this.sessions = sessions; this.users = users;
+    public SessionAuthenticationFilter(SessionTokenRepository sessions, AuthenticatedUserLookup users) {
+        this.sessions = sessions;
+        this.users = users;
     }
 
     @Override
@@ -33,8 +32,12 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
                     .ifPresent(values -> {
                         var user = (lk.crm.api.tenant.AppUser) values[1];
                         if ("SUSPENDED".equals(user.getStatus()) || "DEACTIVATED".equals(user.getStatus())) return;
-                        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
-                                user.getId(), null, java.util.List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole()))));
+                        UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                                user.getId(),
+                                null,
+                                java.util.List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole())));
+                        authentication.setDetails(new AuthenticatedTenant(user.getTenantId(), user.getId()));
+                        SecurityContextHolder.getContext().setAuthentication(authentication);
                     });
         }
         chain.doFilter(request, response);

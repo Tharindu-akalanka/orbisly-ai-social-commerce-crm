@@ -1,0 +1,27 @@
+{
+  "name": "Orbisly CRM",
+  "short_name": "Orbisly",
+  "description": "AI Social Commerce CRM — manage conversations, customers, orders and catalog from your phone.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0d2221",
+  "theme_color": "#107369",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["business", "productivity"],
+  "lang": "en",
+  "dir": "ltr"
+}

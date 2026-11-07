@@ -5,7 +5,7 @@
 **Target platforms:** Android, iOS, and responsive web  
 **Product type:** Multi-tenant SaaS mobile CRM  
 **Primary objective:** Production-ready product suitable for commercial sale  
-**Last updated:** 2026-10-27
+**Last updated:** 2026-11-04
 
 ## 1. Product vision
 
@@ -225,7 +225,7 @@ The assistant shall:
 - Return a structured result containing detected language, intent, confidence, suggested reply, citations/source records where available, safety flags, model/provider, and usage metadata.
 - Support modes: suggestion-only, agent approval before send, and explicitly configured low-risk auto-reply.
 - Never independently approve refunds, confirm payment, change prices, promise unavailable stock, expose another customer’s data, or perform an irreversible action.
-- Escalate low-confidence, abusive, sensitive, payment-related, complaint, legal, medical, or ambiguous messages to a human agent.
+- Escalate low-confidence, abusive, sensitive, payment approval/refund decisions, complaint, legal, medical, or ambiguous messages to a human agent. Routine approved bank instructions and slip collection may be automated; payment acceptance requires an authorized reviewer.
 - Preserve the original customer message and the generated suggestion separately; never overwrite customer content.
 - Allow the agent to edit, reject, regenerate, translate, or send the reply in the detected/preferred language.
 - Continue core CRM operation if the AI provider is unavailable by showing a manual-reply path and a clear pending/error status.
@@ -366,6 +366,18 @@ The system shall provide an original, accessible, mobile-first interface for onb
 
 **Acceptance criteria:** Core screens have loading, empty, success, error, pending, offline, denied, and retry states; all demo content is generated; billing clearly distinguishes test/simulated payments from real payments; the design works on Android, iOS, and responsive web sizes.
 
+### Online seller conversation-to-delivery workflow — Required
+
+The product-owner-defined workflow covers automatic product replies, bank instructions, payment-slip collection, owner review notifications, approval-triggered order confirmation, Confirmed orders, Gave to delivery company, Delivered and Not delivered sections, tracking messages, delivery follow-ups, review requests, and customer-requested back-in-stock notifications. See [Customer order automation](customer-order-automation.md) for transitions, timing assumptions, acceptance requirements, and the implementation boundary. This workflow is required for the intended online-seller experience even where earlier release labels defer courier/review features; manual tracking entry does not depend on a live courier adapter.
+
+### Owner onboarding, business learning, and language clarification — Required
+
+Owners must be able to teach the assistant through an in-app chat. It asks useful follow-up questions, requests 2–3 anonymized examples of replies the owner has sent, and proposes persistent business knowledge and reply-style memories (friendly/professional tone, vocabulary, emojis, forms of address, and language mixing). Owners review important proposed memories before they become active. First use asks for English or Sinhala as the interface language, which can also be changed in Settings. Customer language remains separate from interface language.
+
+WhatsApp/Messenger onboarding should start with a small number of clear actions: choose a channel, authorize the business number/Page through Meta, and verify the connection. Explain each step without asking owners for developer credentials. Provider-required verification can add steps.
+
+**Provider decision updated 2026-11-04:** The owner authorized Gemini for learning and customer reply generation; this supersedes earlier AI-provider deferral for these features. Payment integration remains deferred. See [current implementation and verification boundaries](business-setup-implementation.md); native mobile UI, live Meta onboarding/delivery, and remaining order automation must not be treated as completed.
+
 ## 6. Non-functional requirements
 
 ### NFR-001 Availability and recovery — Required
@@ -500,8 +512,8 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 |---|---|---:|---|---|
 | B-001 | Create Spring Boot multi-module or modular package structure | P0 | A-002 | Ready |
 | B-002 | Configure PostgreSQL, migrations, local development, test containers, and seed data | P0 | B-001 | Ready |
-| B-003 | Configure CI with tests, SAST, dependency scan, secret scan, formatting, and artifact build | P0 | B-001 | Ready |
-| B-004 | Define infrastructure as code, environments, configuration, and deployment strategy | P0 | A-004 | Ready |
+| B-003 | Configure CI with tests, SAST, dependency scan, secret scan, formatting, and artifact build | P0 | B-001 | In progress — PostgreSQL-backed Maven verify/artifact check, incremental Palantir Java formatting gate, CodeQL security-extended scan, full-history Gitleaks scan, Dependabot Maven/Actions updates, and pull-request dependency review configured; first successful remote CI run pending |
+| B-004 | Define infrastructure as code, environments, configuration, and deployment strategy | P0 | A-004 | In progress — provider-neutral non-root OCI API image, readiness health check, immutable-image guidance, separate migration/API credentials, and rollout requirements documented; cloud/region-specific infrastructure and production media storage await the hosting decision |
 | B-005 | Configure secret manager integration and redacted configuration handling | P0 | B-004 | Ready |
 | B-006 | Add structured logs, correlation IDs, metrics, tracing, dashboards, and alert ownership | P1 | B-001 | In progress — request correlation IDs, secure response headers, and bounded custom Micrometer counters for HTTP errors, outbox, AI blocks, and billing events implemented; tracing/dashboards/alert ownership pending |
 
@@ -511,9 +523,9 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 |---|---|---:|---|---|
 | C-001 | Implement users, memberships, roles, permissions, and tenant context | P0 | B-002 | In progress — persisted roles, authenticated authorities, owner/admin team-member provisioning, same-tenant role updates, and suspension/deactivation lifecycle implemented; invitation workflow pending |
 | C-002 | Implement login, refresh-token rotation, logout, revocation, reset, and MFA hooks | P0 | C-001 | In progress — bearer-token logout, rotation, logout, and immediate revocation on member suspension/deactivation implemented; reset/MFA hooks pending |
-| C-003 | Add tenant ID to tenant-owned schema and PostgreSQL RLS policies | P0 | C-001 | Ready |
-| C-004 | Build authorization matrix and automated negative isolation tests | P0 | C-003 | In progress — role guards added to catalog/media, order, and audit APIs; negative integration coverage pending |
-| C-005 | Implement audit events for auth, admin, financial, export, and deletion actions | P0 | C-001 | In progress — immutable tenant audit records added for orders, payment-review transitions, and messages; remaining action coverage pending |
+| C-003 | Add tenant ID to tenant-owned schema and PostgreSQL RLS policies | P0 | C-001 | In progress — PostgreSQL RLS policies cover tenant_id tables including `app_users`; authenticated controller calls set transaction-local tenant context, and login/session lookup uses narrow user/email policies; production role/bootstrap verification pending |
+| C-004 | Build authorization matrix and automated negative isolation tests | P0 | C-003 | In progress — role guards added to catalog/media, order, and audit APIs; PostgreSQL app-role RLS tests now cover cross-tenant reads/writes, awaiting CI execution and broader domain coverage |
+| C-005 | Implement audit events for auth, admin, financial, export, and deletion actions | P0 | C-001 | In progress — tenant audit records cover successful login, known-account login failures (reason codes only), logout/session rotation, orders/payment-review, billing/subscription, messages, team-member and AI-control changes, customer/catalog updates, data-rights requests, and business-profile versioning; PostgreSQL rejects audit UPDATE/DELETE; CI-backed RLS coverage now includes the login-failure audit context; unknown-account event persistence and execution evidence from PostgreSQL CI pending |
 | C-006 | Implement support access approval, time limits, and audit trail | P1 | C-005 | Ready |
 
 ### Epic D — Catalog and media
@@ -529,7 +541,7 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 
 | Task | Description | Priority | Depends on | Status |
 |---|---|---:|---|---|
-| E-001 | Implement customers, channel identities, preferences, tags, notes, and assignment | P1 | C-003 | In progress — tenant-scoped channel identities, notes, tags, same-tenant assignment, and generic communication preferences implemented; live consent enforcement pending |
+| E-001 | Implement customers, channel identities, preferences, tags, notes, and assignment | P1 | C-003 | In progress — tenant-scoped customer profile create/edit, channel identities, notes, tags, same-tenant assignment, generic communication preferences, and field-name-only audit records for profile changes implemented; live consent enforcement pending |
 | E-002 | Implement conversations, messages, attachments, labels, internal notes, and status | P1 | E-001, D-002 | In progress — generic message history, attachment metadata, outbound delivery-state transitions, external-message idempotency, tenant-configurable labels, audited internal notes, and basic open/closed/snoozed status implemented; provider adapters pending |
 | E-003 | Implement idempotency records, pagination, search, and conversation audit history | P1 | E-002 | In progress — message/webhook idempotency, tenant-scoped capped search, customer/product/conversation pagination, and conversation search across channel/status/labels/message text implemented; deeper audit views pending |
 
@@ -559,7 +571,7 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 | Task | Description | Priority | Depends on | Status |
 |---|---|---:|---|---|
 | H-001 | Choose broker/queue technology and define priority, retry, visibility, and DLQ policies | P0 | A-002 | Ready |
-| H-002 | Implement outbox publisher and consumer inbox/idempotency pattern | P0 | F-002, H-001 | In progress — durable outbox claim/processing/retry/dead-letter lifecycle implemented; broker publisher and consumer inbox/idempotency adapter pending |
+| H-002 | Implement outbox publisher and consumer inbox/idempotency pattern | P0 | F-002, H-001 | In progress — durable outbox lifecycle, opt-in tenant-RLS-scoped scheduled worker with rotating tenant start, acknowledgement-failure lease recovery, and tenant/event unique transactional consumer inbox implemented; external broker adapter pending, PostgreSQL duplicate-concurrency tests added to CI but not yet executed |
 | H-003 | Implement back-pressure, tenant fairness, bulkheads, and queue dashboards | P1 | H-002 | Ready |
 | H-004 | Implement scheduled provider/order/payment/subscription reconciliation framework | P1 | H-002 | Ready |
 
@@ -572,8 +584,8 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 | I-003 | Add scanning, resource limits, model/version metadata, candidate results, and manual override | P2 | I-002 | Deferred — Release 3 |
 | I-004 | Add unavailable/timeout behavior so order workflows continue manually | P2 | I-002 | Deferred — Release 3 |
 | I-005 | Build Explain My Business setup for business profile, languages, tone, links, policies, and escalation rules | P1 | C-003 | In progress — generic business profile save, version history, published snapshots, and rollback implemented; richer structured knowledge fields pending |
-| I-006 | Build product facts, versioned size charts, measurement guidance, delivery rules, and current-price retrieval | P1 | D-001, D-004 | In progress — generic tenant knowledge facts and archive state implemented; product-linked/versioned fact retrieval pending |
-| I-007 | Build multilingual intent/reply preview with source facts, confidence, cost estimate, edit, test, publish, rollback, and archive | P1 | I-005, I-006 | In progress — test-mode multilingual preview and business-profile version rollback implemented; provider-backed generation and full publish UI pending |
+| I-006 | Build product facts, versioned size charts, measurement guidance, delivery rules, and current-price retrieval | P1 | D-001, D-004 | In progress — tenant-scoped global/product-linked facts, English-language fallback, capped retrieval, current catalog price, variant prices, availability, and tracked stock context implemented; versioned size charts and product-linked media retrieval pending |
+| I-007 | Build multilingual intent/reply preview with source facts, confidence, cost estimate, edit, test, publish, rollback, and archive | P1 | I-005, I-006 | In progress — test-mode multilingual preview returns tenant-scoped facts plus live product/variant context and business-profile version rollback is implemented; provider-backed generation and full publish UI pending |
 | I-008 | Add AI approval policy for size uncertainty, stale data, complaints, payment/refunds, and order-changing actions | P0 | I-007, F-001 | Ready |
 | I-009 | Add tenant-scoped knowledge retrieval, prompt-injection defenses, knowledge-version audit, and usage/cost records | P0 | I-007, FR-010B | In progress — tenant-scoped mock usage records, model, units, cost, and knowledge-version references implemented; retrieval and prompt-injection defenses pending |
 
@@ -609,12 +621,12 @@ Priority values: `P0` blocks safe foundation, `P1` required for MVP, `P2` requir
 
 | Task | Description | Priority | Depends on | Status |
 |---|---|---:|---|---|
-| M-001 | Choose web application stack, browser support matrix, design system, and deployment model | P0 | A-002 | Ready |
-| M-002 | Implement web authentication, MFA, tenant switcher, session handling, and route protection | P1 | C-002 | Ready |
-| M-003 | Implement responsive dashboard, inbox, customers, catalog, orders, payment review, billing, and settings | P1 | E-002, F-003, FR-020 | Ready |
+| M-001 | Choose web application stack, browser support matrix, design system, and deployment model | P0 | A-002 | In progress — same-origin responsive HTML/CSS/ES modules served by Spring Boot, no third-party runtime packages; browser support matrix and production web deployment pending |
+| M-002 | Implement web authentication, MFA, tenant switcher, session handling, and route protection | P1 | C-002 | In progress — workspace registration/sign-in, generic credential failures, in-memory bearer token, single-flight session rotation with sign-out race protection, and API 401 recovery implemented; MFA, tenant switching, and browser end-to-end tests pending |
+| M-003 | Implement responsive dashboard, inbox, customers, catalog, orders, payment review, billing, and settings | P1 | E-002, F-003, FR-020 | In progress — responsive tenant overview, paginated conversation/customer/catalog/order views, customer/product create and edit flows with tenant-scoped updates and field-name-only audit records, draft-order creation, conversation history with explicitly unsent reply records, and manual payment-review actions implemented; settings and browser end-to-end coverage pending |
 | M-004 | Implement secure browser payment-method setup using provider-hosted/tokenized checkout | P1 | J-006 | Ready |
-| M-005 | Add CSRF/CSP/clickjacking protections, secure cookie/token policy, upload controls, and browser security headers | P0 | M-001 | Ready |
-| M-006 | Add web accessibility, responsive tests, browser compatibility, deep links, error/pending states, and end-to-end tests | P1 | M-003 | Ready |
+| M-005 | Add CSRF/CSP/clickjacking protections, secure cookie/token policy, upload controls, and browser security headers | P0 | M-001 | In progress — restrictive same-origin CSP, frame denial, no-referrer policy, in-memory-only bearer token, same-origin API path enforcement, mutation role guards, and simulated-payment boundary implemented; upload controls and browser security review pending |
+| M-006 | Add web accessibility, responsive tests, browser compatibility, deep links, error/pending states, and end-to-end tests | P1 | M-003 | In progress — responsive layouts, keyboard focus, semantic labels, loading/empty/permission/network states, and API-client unit tests implemented; browser matrix and end-to-end coverage pending |
 
 ### Epic L — Production readiness
 

@@ -1,12 +1,11 @@
 package lk.crm.api.tenant;
 
-import java.time.Instant;
-import java.util.UUID;
-
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "app_users")
@@ -36,8 +35,7 @@ public class AppUser {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    protected AppUser() {
-    }
+    protected AppUser() {}
 
     public AppUser(UUID tenantId, String fullName, String email, String passwordHash) {
         this(tenantId, fullName, email, passwordHash, "TENANT_OWNER", "PENDING_VERIFICATION");
@@ -88,6 +86,14 @@ public class AppUser {
 
     public void updateStatus(String status) {
         this.status = status;
+    }
+
+    public void setFullName(String fullName) {
+        this.fullName = fullName;
+    }
+
+    public void setPasswordHash(String passwordHash) {
+        this.passwordHash = passwordHash;
     }
 
     public Instant getCreatedAt() {

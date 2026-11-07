@@ -1,0 +1,117 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+if (process.env.RUN_LOCAL_E2E !== '1') {
+  console.error('Set RUN_LOCAL_E2E=1 only with a disposable local test database. This check creates test accounts and orders.');
+  process.exit(1);
+}
+process.chdir(path.resolve(__dirname, '../..'));
+const apiOrigin = `${process.env.E2E_BASE_URL || 'http://127.0.0.1:8086'}/api/v1`;
+const origin = process.env.E2E_MOBILE_URL || 'http://127.0.0.1:8088';
+const suffix = Date.now(); const email = `clarity-owner-${suffix}@example.test`; const password='local-test-password-12345';
+let token;
+async function api(path, method='GET', body, auth=token, expected=200) {
+  const response=await fetch(apiOrigin+path,{method,headers:{'Content-Type':'application/json',...(auth?{Authorization:`Bearer ${auth}`}:{})},body:body===undefined?undefined:JSON.stringify(body)});
+  const data=await response.json().catch(()=>null); assert.equal(response.status,expected,`${method} ${path}: ${data?.message || response.status}`); return data;
+}
+async function register(address) {
+  await api('/tenants','POST',{businessName:'Clarity Paper Shop',currency:'LKR',ownerName:'QA Owner',ownerEmail:address,password},null,201);
+  return api('/auth/login','POST',{email:address,password},null);
+}
+(async()=>{
+  token=(await register(email)).accessToken;
+  await api('/business-profile','PUT',{businessName:'Clarity Paper Shop',description:'Stationery and notebooks',replyTone:'friendly',supportedLanguages:'["en","si"]',customRules:'{}',enabledActions:'[]'});
+  await api('/business-knowledge/facts','POST',{category:'DELIVERY',factKey:'Delivery fee',factValue:'Rs. 350 islandwide',language:'en'},token,201);
+  const product=await api('/catalog/products','POST',{name:'QA Clarity Notebook',priceMinor:100000,currency:'LKR',sku:`CLARITY-${suffix}`,availabilityStatus:'IN_STOCK',customAttributes:'{}'},token,201);
+  await api('/inventory/adjust','POST',{productId:product.id,delta:10,reason:'QA initial stock'},token,201);
+  const customer=await api('/customers','POST',{displayName:'Clarity Test Customer',phone:'+94770000000',email:'clarity-customer@example.test',preferredLanguage:'en'},token,201);
+  const order=await api('/orders','POST',{customerId:customer.id,items:[{productId:product.id,quantity:1}]},token,201);
+  await api(`/orders/${order.id}/submit-payment-review`,'POST');
+  await api(`/orders/${order.id}/payment-action/APPROVE`,'POST',{reason:'QA owner review'});
+  await api(`/orders/${order.id}/dispatch`,'POST',{courierName:'QA Delivery',trackingNumber:`CLARITY-${suffix}`});
+  await api(`/orders/${order.id}/delivery-confirmation`,'POST',{received:true});
+  assert.equal((await api('/customer-reviews/eligible-orders'))[0].id,order.id);
+  const fakeLearning={mode:'GEMINI',ready:true,version:10,pendingFacts:[],transcript:[]};
+  for(let i=0;i<5;i++) fakeLearning.transcript.push({role:'user',text:i===0?'We sell notebooks and stationery.':`Business detail ${i}: use our approved delivery and payment information.`},{role:'assistant',text:i===0?'What reply style do you usually use with customers?':'Thank you. What else should I know about the way your business works?'});
+  let sent=''; let conflictReason='';
+  const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+  const context=await browser.newContext({viewport:{width:358,height:677},isMobile:true,hasTouch:true,timezoneId:'Asia/Colombo'});
+  const page=await context.newPage(); const errors=[]; page.on('pageerror',error=>errors.push(error.message));
+  await page.route('**/api/v1/business-learning',route=>route.fulfill({json:fakeLearning}));
+  await page.route('**/api/v1/business-learning/messages',route=>{if(conflictReason) return route.fulfill({status:409,json:{message:conflictReason}}); const body=route.request().postDataJSON(); sent=body.message; fakeLearning.version++; fakeLearning.transcript.push({role:'user',text:sent},{role:'assistant',text:'Thanks. I will use that delivery information once you approve it.'}); return route.fulfill({json:fakeLearning});});
+  try {
+    await page.goto(origin);
+    await page.getByRole('button',{name:'Continue in English',exact:true}).click();
+    await page.getByLabel('Email',{exact:true}).fill(email); await page.getByLabel('Password',{exact:true}).fill(password);
+    await page.getByRole('button',{name:'Sign in',exact:true}).click();
+    for(const title of ['Tell us about your business','Saved business information','Connect WhatsApp & Messenger','Customers & reviews']) await page.getByRole('button',{name:title,exact:true}).waitFor();
+    await page.screenshot({path:'target/clarity-home-en.png',fullPage:true});
+    await page.getByRole('button',{name:'Tell us about your business',exact:true}).click();
+    const composer=page.getByTestId('business-learning-composer'); const history=page.getByTestId('business-learning-history');
+    await composer.waitFor(); const box=await composer.boundingBox(); const area=await history.boundingBox();
+    assert.ok(box.height<=100,`Composer should be compact, got ${box.height}`); assert.ok(area.height>=350,`Conversation should use phone height, got ${area.height}`);
+    assert.ok(box.y+box.height<=678,'Composer must fit inside the screen');
+    const input=page.getByLabel('Tell me about your business',{exact:true});
+    await input.fill('Our delivery fee is Rs. 350 across Sri Lanka.'); await page.getByRole('button',{name:'Send',exact:true}).click();
+    await page.getByText('Thanks. I will use that delivery information once you approve it.',{exact:true}).waitFor();
+    assert.equal(sent,'Our delivery fee is Rs. 350 across Sri Lanka.'); assert.equal(await input.inputValue(),'');
+    await page.waitForFunction(()=>document.querySelectorAll('[role="progressbar"]').length===0);
+    await page.screenshot({path:'target/clarity-chat-en.png',fullPage:true});
+    await page.setViewportSize({width:358,height:440});
+    const short=await composer.boundingBox(); assert.ok(short.y+short.height<=441,'Composer must remain reachable with reduced keyboard space');
+    await history.evaluate(element=>{element.scrollTop=0;}); assert.ok(await input.isVisible());
+    await page.setViewportSize({width:358,height:677}); await page.goBack();
+    await page.getByRole('button',{name:'Tell us about your business',exact:true}).click();
+    await input.fill('Keep this unsent message');
+    conflictReason='Review or discard the suggested memories before continuing.';
+    fakeLearning.pendingFacts=[{category:'DELIVERY',title:'Review test',detail:'Check this suggestion'}];
+    await page.getByRole('button',{name:'Send',exact:true}).click();
+    await page.getByText('Check the suggested business details below.',{exact:false}).waitFor();
+    assert.equal(await input.inputValue(),'Keep this unsent message');
+    await page.getByRole('button',{name:'Check details to save (1)',exact:true}).click();
+    await page.getByText('Check what your assistant learned',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Close',exact:true}).click();
+    conflictReason='The conversation changed. Reload it before trying again.';
+    await page.getByRole('button',{name:'Send',exact:true}).click();
+    await page.getByText('The conversation was updated elsewhere.',{exact:false}).waitFor();
+    assert.equal(await input.inputValue(),'Keep this unsent message');
+    conflictReason='Start a new learning conversation. Saved memories will be kept.';
+    await page.getByRole('button',{name:'Send',exact:true}).click();
+    await page.getByRole('button',{name:'Start a new conversation',exact:true}).waitFor();
+    assert.equal(await input.inputValue(),'Keep this unsent message');
+    conflictReason=''; fakeLearning.pendingFacts=[];
+    await page.goBack();
+    await page.getByRole('button',{name:'Saved business information',exact:true}).click(); await page.getByText('Delivery fee',{exact:true}).waitFor(); await page.goBack();
+    await page.getByRole('button',{name:'Connect WhatsApp & Messenger',exact:true}).click();
+    await page.getByRole('button',{name:'Set up WhatsApp',exact:true}).click(); await page.getByText('Step 1 of 3',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Next step',exact:true}).click(); await page.getByText('Step 2 of 3',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Next step',exact:true}).click(); await page.getByText('Step 3 of 3',{exact:true}).waitFor();
+    await page.screenshot({path:'target/clarity-connect-en.png',fullPage:true}); await page.goBack();
+    await page.getByRole('button',{name:'Customers & reviews',exact:true}).click(); await page.getByText('Clarity Test Customer',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'View this customer’s reviews',exact:true}).click();
+    await page.getByRole('button',{name:'Record customer feedback',exact:true}).click(); await page.getByRole('radio').first().click();
+    await page.getByRole('button',{name:'4 ★',exact:true}).click(); await page.getByLabel('Customer’s feedback',{exact:true}).fill('Good quality and arrived on time.');
+    const saved=page.waitForResponse(response=>response.url().endsWith('/customer-reviews')&&response.request().method()==='POST');
+    await page.getByRole('button',{name:'Save customer feedback',exact:true}).click(); assert.equal((await saved).status(),201);
+    await page.getByTestId('customer-review-sheet').waitFor({state:'hidden'});
+    await page.getByText('Good quality and arrived on time.',{exact:true}).waitFor();
+    const reviewData=await api('/customer-reviews'); assert.equal(reviewData.totalElements,1); assert.equal(reviewData.content[0].customerId,customer.id); assert.equal(reviewData.content[0].source,'OWNER_RECORDED');
+    await api('/customer-reviews','POST',{orderId:order.id,rating:5,comment:'Duplicate'},token,409);
+    await page.screenshot({path:'target/clarity-reviews-en.png',fullPage:true});
+    const other=(await register(`clarity-other-${suffix}@example.test`)).accessToken;
+    assert.equal((await api('/customer-reviews','GET',undefined,other)).totalElements,0);
+    await api(`/customer-reviews?customerId=${customer.id}`,'GET',undefined,other,404);
+    await api('/customer-reviews','POST',{orderId:order.id,comment:'Foreign order'},other,404);
+    await api('/team-members','POST',{fullName:'QA Agent',email:`clarity-agent-${suffix}@example.test`,password,role:'SALES_AGENT'},token,201);
+    const agent=(await api('/auth/login','POST',{email:`clarity-agent-${suffix}@example.test`,password},null)).accessToken;
+    await api('/customer-reviews','POST',{orderId:order.id,comment:'Not authorized'},agent,403);
+    await page.goBack(); await page.getByText('Settings',{exact:true}).click(); await page.getByRole('button',{name:'සිංහල',exact:true}).click();
+    await page.getByRole('tab',{name:/ව්‍යාපාරය/}).click(); await page.getByRole('button',{name:'ඔබේ ව්‍යාපාරය ගැන කියන්න',exact:true}).click();
+    await page.getByRole('textbox',{name:'ඔබේ ව්‍යාපාරය ගැන කියන්න',exact:true}).waitFor(); await page.screenshot({path:'target/clarity-chat-si.png',fullPage:true});
+    assert.deepEqual(errors,[]);
+    fs.writeFileSync('target/clarity-browser-results.json',JSON.stringify({passed:true,viewport:'358x677',geminiCalls:0,flows:['Clear business home labels','Full-screen setup conversation','Compact composer','Message sending with a provider fixture','Reduced keyboard space','Saved information','Three-step channel guide','Customer contacts','Private customer reviews','Duplicate review prevention','Cross-tenant and role checks','Sinhala interface'],pageErrors:errors},null,2));
+    console.log('Clarity and reviews browser checks passed. No Gemini requests were made.');
+  } catch(error) { await page.screenshot({path:'target/clarity-failure.png',fullPage:true}); console.error('Page errors:',JSON.stringify(errors)); console.error((await page.locator('body').innerText()).slice(0,2500)); throw error; }
+  finally {await browser.close();}
+})().catch(error=>{console.error(error.message);process.exitCode=1;});

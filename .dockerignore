@@ -1,0 +1,11 @@
+.git
+.github
+.idea
+.vscode
+.env
+.env.*
+**/.env
+**/.env.*
+**/target/
+!target/
+!target/crm-api-*.jar

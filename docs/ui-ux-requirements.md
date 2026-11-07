@@ -8,6 +8,8 @@ Create an original, calm, professional CRM interface inspired only by the high-l
 
 The same product language must work across Android, iOS, and responsive web. Mobile prioritizes quick actions and conversation/order handling. Web prioritizes operational dashboards, tables, filters, billing, catalog management, and reports.
 
+**Owner clarification 2026-11-04:** Design mobile-first. Prioritize phone-sized chat, bottom navigation, one-handed actions, readable order cards, tracking entry, and date filters. Initial setup asks for English/Sinhala; Settings can change the interface language. The business-learning chat also asks for anonymized reply examples to learn the owner's friendly/professional tone and phrasing. Keep customer language, reply style, and interface language separate.
+
 ## Visual system
 
 - Use an original CRM brand identity and logo created for this project.
@@ -46,6 +48,14 @@ The same product language must work across Android, iOS, and responsive web. Mob
 - Billing: registration fee, monthly base fee, AI usage, estimates, invoices, payment status, test-mode indicator, and card-management placeholder.
 - Reports: sales, order funnel, conversations, AI usage, provider health, and reconciliation.
 - Settings: workspace, members/roles, channels, AI limits, notifications, retention, exports, and security.
+
+## Online seller order workflow
+
+Implement the shared web/mobile workflow specified in [Customer order automation](customer-order-automation.md). Orders have Awaiting payment, Payment review, Confirmed orders, Gave to delivery company, Delivered, and Not delivered sections with counts and an auditable timeline. Payment review opens the private slip, customer/order details, total, and authorized accept/reject actions. Owner notifications link directly to the order requiring review.
+
+Confirmed orders offer a dispatch action with tracking number and courier details. Saving handoff moves the order to Gave to delivery company and shows the outbound tracking notification status. Show delivery estimate, handoff time, follow-up due time, customer receipt confirmation, non-delivery reports, and review-request state. No response remains pending confirmation; never show it as confirmed delivery.
+
+Conversations show automatic replies and human handoffs clearly, including bank instructions, slip receipt, order confirmation, dispatch updates, delivery follow-ups, and back-in-stock messages. Provide owner controls to pause automation. Catalog/stock screens show pending back-in-stock requests and notification results for the corresponding product/variant.
 
 ## UI states
 

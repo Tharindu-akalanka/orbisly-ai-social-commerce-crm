@@ -12,5 +12,17 @@ public record ProductRequest(
         @Size(max = 120) String sku,
         @Size(max = 32) String availabilityStatus,
         @Size(max = 1000) String productUrl,
-        @Size(max = 20000) String customAttributes
-) { }
+        @Size(max = 20000) String customAttributes,
+        @Min(0) Integer initialQuantity) {
+    public ProductRequest(
+            String name,
+            String description,
+            long priceMinor,
+            String currency,
+            String sku,
+            String availabilityStatus,
+            String productUrl,
+            String customAttributes) {
+        this(name, description, priceMinor, currency, sku, availabilityStatus, productUrl, customAttributes, null);
+    }
+}

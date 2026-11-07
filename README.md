@@ -20,13 +20,15 @@ Never commit credentials, raw payment data, provider tokens, production database
 2. Every tenant-owned read, write, search, file path, queue event, AI request, and webhook event must be tenant-scoped.
 3. Never store raw card numbers, CVV, track data, provider access tokens, or AI provider keys in the database, logs, queues, media storage, browser, or mobile app.
 4. Real OnePay or any payment gateway is disabled until explicit product-owner approval. Keep `crm.payment.mode=mock` and `crm.payment.live-enabled=false`.
-5. The current AI assistant is mock-only. It must not call an external AI provider or create a real charge. AI suggestions require human review before sending.
+5. The product owner authorized backend-only Gemini integration for business learning and customer reply generation on 2026-11-04. Keep its key server-side. The default is guided/mock mode; live customer message delivery is still pending. AI never approves payments or refunds.
 6. Zero downtime for 30 years cannot be guaranteed. Design for measurable SLOs, graceful degradation, tested recovery, provider replacement, and continuous maintenance.
 7. Supplied visual references are inspiration only. Do not copy their brand, text, data, labels, icons, charts, or layout.
 
 ## Current status
 
 This is an actively built backend foundation, not a finished production product.
+
+The mobile-first Expo app and web client now include English/Sinhala language selection, owner business setup with a persistent learning chat and approved memories/reply style, configurable Gemini reply generation, and order fulfillment sections with tracking and event-date filters. The mobile app also supports product editing and base-stock adjustments. See [implementation details and remaining scope](docs/business-setup-implementation.md); live Meta onboarding and automatic message delivery remain pending.
 
 ## Product and billing model
 
@@ -61,11 +63,12 @@ Implemented:
 - Draft orders with server totals, product/SKU snapshots, payment-review state machine, audit events, and transactional outbox events with claim/retry/dead-letter lifecycle.
 - Mock invoice listing and deterministic simulated paid/failed/refunded states with idempotent callback inbox; no live payment calls.
 - Tenant-scoped privacy data-rights request tracking with idempotency, legal-hold blocking, status lifecycle, and audit evidence; destructive deletion executor remains disabled.
-- Versioned generic business profile, rollback, structured facts, multilingual mock AI preview, mock usage records, and tenant-level AI limit/kill-switch controls.
+- Versioned generic business profile, rollback, structured facts, persistent business-learning chat, owner-approved reply-style memories, optional Gemini generation, usage records, and tenant-level AI limit/kill-switch controls.
 - Provider-neutral channel connection records and secret-manager references; no live WhatsApp/Messenger connection.
 - Authenticated test webhook inbox, duplicate-event protection, and HMAC-SHA256 verifier for future provider ingress.
 - Request correlation IDs (`X-Request-Id`), restrictive security headers, and immutable audit records for key mutations.
 - Consistent JSON API error responses with validation field details, safe request IDs, and no unexpected internal error disclosure.
+- Same-origin web registration/sign-in, tenant-scoped overview and list views, test-mode billing notice, and in-memory-only browser bearer-token handling.
 
 Still incomplete:
 
@@ -73,12 +76,12 @@ Still incomplete:
 - PostgreSQL RLS, full negative cross-tenant integration tests, MFA, password reset, invitation/revocation lifecycle, and support-access controls.
 - External malware scanning, thumbnails, cloud object storage, signed URLs, lifecycle cleanup, and restore testing.
 - Courier adapters, reviews, notifications, reporting, and full inventory reconciliation/stock-adjustment workflows.
-- Real AI provider adapter, retrieval, prompt-injection defenses, approval policy, limits, alerts, kill switch, and cost reconciliation.
+- Advanced AI product retrieval, stronger prompt-injection defenses, automatic-send approval policy, spend alerts, and Gemini provider-cost reconciliation; the Gemini adapter and tenant unit-limit/kill-switch checks are implemented.
 - Subscription ledger, AI usage finalization, dunning, refunds/reconciliation, and complete mock billing callbacks.
-- Python image-matching service, Android/iOS clients, and fully connected web application.
-- CI/SAST/dependency/secret scans, infrastructure as code, production deployment, backups/PITR, disaster recovery, load tests, and independent security review.
+- Python image-matching service, Android/iOS device/release verification, and remaining mobile/web detail/action workflows.
+- First successful remote CI run, cloud-specific infrastructure as code, production deployment, backups/PITR, disaster recovery, load tests, and independent security review.
 
-GitHub Actions CI is now defined at `.github/workflows/ci.yml`. It runs Maven tests on pushes and pull requests, verifies the mock/live-payment safety flags, and reviews dependency changes on pull requests. SAST, secret scanning, integration services, and deployment gates remain future CI work.
+GitHub Actions CI is defined under `.github/workflows/`. It checks formatting on files changed from the PR/push base, runs PostgreSQL-backed Maven verification and builds the JAR, verifies live payment remains disabled, runs CodeQL and full-history Gitleaks scans, reviews dependency changes, and uses Dependabot for Maven and Actions updates. The provider-neutral API container baseline is in `Dockerfile`; cloud infrastructure and the first successful remote workflow run are still pending.
 
 ## Architecture
 

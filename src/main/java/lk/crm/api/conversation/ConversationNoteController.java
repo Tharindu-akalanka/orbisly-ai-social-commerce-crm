@@ -1,10 +1,11 @@
 package lk.crm.api.conversation;
 
-import java.util.List;
-import java.util.UUID;
-
 import jakarta.validation.Valid;
-
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import lk.crm.api.audit.AuditEventService;
+import lk.crm.api.tenant.TenantAccessService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -16,9 +17,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-import lk.crm.api.audit.AuditEventService;
-import lk.crm.api.tenant.TenantAccessService;
-
 @RestController
 @RequestMapping("/api/v1/conversations/{conversationId}/notes")
 public class ConversationNoteController {
@@ -27,9 +25,15 @@ public class ConversationNoteController {
     private final TenantAccessService tenantAccess;
     private final AuditEventService auditEvents;
 
-    public ConversationNoteController(ConversationRepository conversations, ConversationNoteRepository notes,
-                                      TenantAccessService tenantAccess, AuditEventService auditEvents) {
-        this.conversations = conversations; this.notes = notes; this.tenantAccess = tenantAccess; this.auditEvents = auditEvents;
+    public ConversationNoteController(
+            ConversationRepository conversations,
+            ConversationNoteRepository notes,
+            TenantAccessService tenantAccess,
+            AuditEventService auditEvents) {
+        this.conversations = conversations;
+        this.notes = notes;
+        this.tenantAccess = tenantAccess;
+        this.auditEvents = auditEvents;
     }
 
     @GetMapping
@@ -41,13 +45,19 @@ public class ConversationNoteController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ConversationNote create(@PathVariable UUID conversationId, @Valid @RequestBody ConversationNoteRequest request) {
+    public ConversationNote create(
+            @PathVariable UUID conversationId, @Valid @RequestBody ConversationNoteRequest request) {
         UUID tenantId = tenantAccess.currentTenantId();
         ensureConversation(tenantId, conversationId);
-        UUID authorId = SecurityContextHolder.getContext().getAuthentication().getPrincipal() instanceof UUID id ? id : null;
+        UUID authorId =
+                SecurityContextHolder.getContext().getAuthentication().getPrincipal() instanceof UUID id ? id : null;
         ConversationNote note = notes.save(new ConversationNote(tenantId, conversationId, authorId, request.body()));
-        auditEvents.record(tenantId, "CONVERSATION_NOTE_CREATED", "CONVERSATION_NOTE", note.getId(),
-                "{\"conversationId\":\"" + conversationId + "\"}");
+        auditEvents.record(
+                tenantId,
+                "CONVERSATION_NOTE_CREATED",
+                "CONVERSATION_NOTE",
+                note.getId(),
+                Map.of("conversationId", conversationId));
         return note;
     }
 

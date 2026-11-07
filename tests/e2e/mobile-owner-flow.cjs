@@ -1,0 +1,74 @@
+if (process.env.RUN_LIVE_GEMINI_TESTS !== '1') throw new Error('Set RUN_LIVE_GEMINI_TESTS=1 to opt into small real Gemini calls against a disposable test database.');
+process.chdir(require('node:path').resolve(__dirname, '../..'));
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const base = (process.env.E2E_BASE_URL || 'http://127.0.0.1:8086') + '/api/v1';
+const email = `phone-owner-${Date.now()}@example.test`; const password = 'local-test-password-12345';
+let token;
+async function api(path, method='GET', body) {
+  const response = await fetch(base+path, { method, headers: {'Content-Type':'application/json', ...(token?{Authorization:`Bearer ${token}`}:{})}, body:body===undefined?undefined:JSON.stringify(body) });
+  const data=await response.json().catch(()=>null); if (!response.ok) throw new Error(`${path}: ${response.status} ${data?.message || ''}`); return data;
+}
+(async()=>{
+  await api('/tenants','POST',{businessName:'QA Mobile Shop',currency:'LKR',ownerName:'Phone Tester',ownerEmail:email,password});
+  token=(await api('/auth/login','POST',{email,password})).accessToken;
+  await api('/business-profile','PUT',{businessName:'QA Mobile Shop',description:'අපි stationery විකුණනවා.',supportedLanguages:'["en","si"]',replyTone:'friendly',customRules:'{}',enabledActions:'[]'});
+  const product=await api('/catalog/products','POST',{name:'QA Phone Notebook',priceMinor:120000,currency:'LKR',sku:'QA-PHONE',availabilityStatus:'IN_STOCK',customAttributes:'{}'});
+  await api('/inventory/adjust','POST',{productId:product.id,delta:10,reason:'QA initial stock'});
+  const customer=await api('/customers','POST',{displayName:'QA Phone Customer',preferredLanguage:'si'});
+  const order=await api('/orders','POST',{customerId:customer.id,items:[{productId:product.id,quantity:1}]});
+  await api(`/orders/${order.id}/submit-payment-review`,'POST'); await api(`/orders/${order.id}/payment-action/APPROVE`,'POST',{reason:'QA review'});
+  const browser=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'Asia/Colombo'});
+  const page=await context.newPage(); const errors=[]; page.on('pageerror',error=>errors.push(error.message)); page.on('dialog',dialog=>dialog.accept());
+  try {
+    await page.goto((process.env.E2E_MOBILE_URL || 'http://127.0.0.1:8087'));
+    await page.getByRole('button',{name:'සිංහලෙන් ඉදිරියට යන්න',exact:true}).click();
+    await page.getByLabel('ඊමේල්',{exact:true}).fill(email); await page.getByLabel('මුරපදය',{exact:true}).fill(password);
+    await page.getByRole('button',{name:'ඇතුළු වන්න',exact:true}).click();
+    await page.getByRole('button',{name:'ඔබේ ව්‍යාපාරය ගැන කියන්න',exact:true}).click();
+    await page.screenshot({path:'target/qa-native-business-phone.png',fullPage:true});
+    await page.getByRole('textbox',{name:'ඔබේ ව්‍යාපාරය ගැන කියන්න',exact:true}).fill('අපි notebooks විකුණනවා. අපේ කතා රටාව friendly. උදාහරණ: "හායි! ඔයා කැමති notebook එක තියෙනවා 😊" සහ "බොහොම ස්තුතියි! තව දෙයක් ඕන නම් කියන්න 😊". Delivery ගාස්තුව රුපියල් 350යි.');
+    const received=page.waitForResponse(response=>response.url().endsWith('/business-learning/messages')&&response.request().method()==='POST');
+    await page.getByRole('button',{name:'යවන්න',exact:true}).click();
+    assert.equal((await received).status(),200);
+    await page.getByRole('button',{name:/සුරැකීමට පෙර විස්තර බලන්න/}).click();
+    for (const checkbox of await page.getByRole('checkbox').all()) await checkbox.click();
+    await page.getByRole('button',{name:'තෝරාගත් විස්තර සුරකින්න',exact:true}).click();
+    await page.getByText('සහායකයා ඉගෙනගත් විස්තර පරීක්ෂා කරන්න',{exact:true}).waitFor({state:'hidden'});
+    await page.screenshot({path:'target/qa-native-learning-phone.png',fullPage:true});
+    await page.goBack();
+    await page.getByText('ඇණවුම්',{exact:true}).click();
+    await page.getByText(`#${order.id.slice(0,8)}`,{exact:true}).click();
+    await page.getByLabel('බෙදාහැරීමේ ආයතනය',{exact:true}).fill('QA Phone Courier'); await page.getByLabel('Tracking අංකය',{exact:true}).fill('PHONE-TRACK-1');
+    await page.screenshot({path:'target/qa-native-tracking-phone.png',fullPage:true});
+    await page.getByRole('button',{name:'බෙදාහැරීමේ ආයතනයට භාරදෙන්න',exact:true}).click();
+    await page.getByText('PHONE-TRACK-1',{exact:true}).waitFor(); assert.equal((await api(`/orders/${order.id}`)).status,'HANDED_TO_DELIVERY');
+    await page.getByRole('button',{name:'පාරිභෝගිකයා තහවුරු කළා: ලැබුණා',exact:true}).click();
+    await page.getByText('ලැබුණු ඇණවුම',{exact:true}).waitFor(); assert.equal((await api(`/orders/${order.id}`)).status,'DELIVERED');
+    await page.goBack();
+    await page.getByRole('tab',{name:'ලැබුණු',exact:true}).click();
+    await page.getByText(`#${order.id.slice(0,8)}`,{exact:true}).waitFor();
+    await page.getByRole('button',{name:'දින පරාසය තෝරන්න',exact:true}).click(); await page.getByRole('button',{name:'අද',exact:true}).click();
+    await page.getByText(`#${order.id.slice(0,8)}`,{exact:true}).waitFor();
+    await page.screenshot({path:'target/qa-native-orders-phone.png',fullPage:true});
+    await page.getByText('භාණ්ඩ',{exact:true}).click();
+    await page.getByRole('button',{name:'විස්තර සහ තොග වෙනස් කරන්න',exact:true}).click();
+    await page.getByLabel('මිල (රුපියල්)',{exact:true}).fill('1250.50');
+    await page.getByRole('button',{name:'භාණ්ඩය සුරකින්න',exact:true}).click();
+    await page.waitForResponse(response=>response.url().includes('/inventory/balances'));
+    await page.getByLabel('තොග වෙනස, උදා. 5 හෝ -2',{exact:true}).fill('5'); await page.getByLabel('වෙනස් කිරීමට හේතුව',{exact:true}).fill('QA stock arrival');
+    await page.getByRole('button',{name:'තොග වෙනස යොදන්න',exact:true}).click();
+    await page.getByText(/ලබාගත හැකි: 14/).waitFor();
+    await page.getByRole('button',{name:'අවසන්',exact:true}).click();
+    assert.equal((await api(`/catalog/products/page?page=0&size=20`)).content[0].priceMinor,125050);
+    await page.getByText('සැකසුම්',{exact:true}).click(); await page.getByRole('button',{name:'English',exact:true}).click();
+    await page.getByText('Make it yours',{exact:true}).waitFor();
+    await page.screenshot({path:'target/qa-native-settings-phone.png',fullPage:true});
+    assert.deepEqual(errors,[]);
+    fs.writeFileSync('target/qa-mobile-results.json',JSON.stringify({passed:true,screen:'390x844',flows:['Language choice','Native login','Business-learning chat','Memory review','Order tracking','Customer receipt','Delivery sections and date range','Product price editing','Stock adjustment','Settings language change'],pageErrors:errors},null,2));
+    console.log('Mobile phone-size flows passed: Sinhala onboarding, Gemini learning, memories, tracking, delivery tabs, date filter, product price/stock, and language settings.');
+  } catch(error) { await page.screenshot({path:'target/qa-native-failure.png',fullPage:true}); console.error('Page errors:',JSON.stringify(errors)); console.error((await page.locator('body').innerText()).slice(0,2200)); throw error; }
+  finally { await browser.close(); }
+})().catch(error=>{console.error(error.message);process.exitCode=1});
